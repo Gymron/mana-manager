@@ -2,259 +2,422 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b1024">
+<meta name="theme-color" content="#0d0b1f">
 <title>Mana Manager</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M4 0h1v1H4zM3 1h1v1H3zM2 2h1v1H2zM1 3h1v1H1zM0 4h1v1H0z'/%3E%3Cpath fill='%23b9c2ff' d='M4 1h1v1H4zM3 2h2v1H3zM2 3h3v1H2zM1 4h4v1H1zM0 5h4v1H0zM1 6h3v1H1zM2 7h2v1H2zM3 8h1v1H3z'/%3E%3Cpath fill='%237a8cff' d='M5 1h1v1H5zM5 2h2v1H5zM5 3h3v1H5zM5 4h3v1H5zM4 5h4v1H4zM4 6h3v1H4zM4 7h2v1H4zM4 8h1v1H4z'/%3E%3Cpath fill='%233b2a9a' d='M8 4h1v2H8zM7 6h1v1H7zM6 7h1v1H6zM5 8h1v1H5zM4 9h1v1H4z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Pixelify+Sans:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+/* ==========================================================================
+   Mana Manager – „Arkane Werkbank“
+   Tinte (Grund) · Mana-Blau (Leuchten, Akzent) · Gold (Geld) · Pixel-Zahlen
+   ========================================================================== */
 :root {
   color-scheme: dark;
-  --night: #0b1024;
-  --night-2: #05060f;
-  --panel: #121a36;
-  --panel-2: #18224a;
-  --line: #27315f;
-  --grid: #222b52;
-  --ink: #e9edff;
-  --ink-2: #b1b9dd;
-  --ink-3: #8089b3;
-  --mana: #6fe3ff;
-  --gold: #ffc83a;
-  --team: #4aa8ff;
-  --loot: #3ad07a;
-  --flip: #2ec4b6;
-  --boss: #ff7a5a;
-  --legend: #e03cff;
-  --legend-2: #ff2e63;
-  --good: #5ae86a;
-  --bad: #ff6b6b;
-  --cubit: #4fe0ff;
+  /* Grund und Tafeln */
+  --ink-0: #0d0b1f;
+  --ink-deep: #07061a;
+  --slab: #15122e;
+  --slab-2: #1d1940;
+  --slab-3: #262154;
+  --edge: #2e2858;
+  --edge-hi: #463e8c;
+  --edge-lo: #0a0918;
+  --grid: #26214d;
+  /* Schrift */
+  --text: #ece9ff;
+  --text-2: #b9b3e0;
+  --text-3: #8f89bd;
+  /* Bedeutungsfarben */
   --mana: #7a8cff;
-  --radius: 10px;
-  --pixel: "Pixelify Sans", "Atkinson Hyperlegible", system-ui, sans-serif;
-  --text: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mana-hi: #b9c2ff;
+  --gold: #ffcf4a;
+  --cubit: #4fe0ff;
+  --boss: #ff7a5a;
+  --legend: #ff5fd2;
+  --drop: #ffb84a;
+  --give: #c49bff;
+  --sale: #5be38a;
+  --death: #c9c3ea;
+  --good: #5be38a;
+  --bad: #ff6b7a;
+  /* Spieler: geprüfte Reihenfolge (dunkel, ΔE ≥ 10) – Farbe folgt dem Spieler, nie dem Rang */
+  --p1: #338ced; --p2: #e76624; --p3: #00a888; --p4: #d28e05;
+  --p5: #e24d8b; --p6: #0aac23; --p7: #9887ef; --p8: #eb6263;
+  /* Schriften */
+  --pixel: "Pixelify Sans", "Barlow", system-ui, sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Maße – wachsen mit dem Fenster */
+  --gap: clamp(10px, 0.6vw + 6px, 20px);
+  --pad: clamp(12px, 0.8vw + 8px, 26px);
+  --rail: clamp(13.5rem, 12vw, 17rem);
+  --cut: 6px;
+  --cut2: 3px;
 }
 * { box-sizing: border-box; }
-html { background: var(--night-2); }
+html {
+  background: var(--ink-deep);
+  /* 15 px am Handy, ~16 px am Laptop, bis 19 px auf großen Monitoren */
+  font-size: clamp(15px, 0.32vw + 12.6px, 19px);
+  -webkit-text-size-adjust: 100%;
+}
 body {
   margin: 0;
   min-height: 100vh;
-  font: 16px/1.5 var(--text);
-  color: var(--ink);
+  font: 1rem/1.5 var(--body);
+  color: var(--text);
   background:
-    radial-gradient(1200px 500px at 15% -10%, rgba(138, 90, 255, 0.16), transparent 60%),
-    radial-gradient(900px 400px at 100% 0%, rgba(111, 227, 255, 0.08), transparent 60%),
-    linear-gradient(180deg, #101538 0%, var(--night) 40%, var(--night-2) 100%);
+    radial-gradient(60vw 40vh at 18% -6%, rgba(122, 140, 255, 0.14), transparent 70%),
+    radial-gradient(40vw 30vh at 100% 0%, rgba(196, 155, 255, 0.07), transparent 70%),
+    linear-gradient(180deg, #120f2b 0%, var(--ink-0) 38%, var(--ink-deep) 100%);
   background-attachment: fixed;
 }
-button, input, select { font: inherit; color: inherit; }
-a { color: var(--mana); }
-:focus-visible { outline: 2px solid var(--mana); outline-offset: 2px; border-radius: 6px; }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--mana-hi); }
+:focus-visible { outline: 2px solid var(--mana-hi); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Kopf */
-.top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 0 10px; }
-.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
-.brand h1 { font: 700 26px/1 var(--pixel); margin: 0; letter-spacing: 0.5px; }
-.brand h1 span { color: var(--mana); }
-.crystal { width: 26px; height: 30px; image-rendering: pixelated; filter: drop-shadow(0 0 8px rgba(111, 227, 255, 0.45)); }
-.meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--ink-2); font-size: 14px; }
-.meta .island { color: var(--ink); font-weight: 700; }
-.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--good); margin-right: 6px; }
-.dot.stale { background: var(--gold); }
-.dot.off { background: var(--bad); }
+/* ---------- Pixel-Ecken: Tafeln haben treppenförmige Ecken statt Rundungen ---------- */
+.px {
+  clip-path: polygon(
+    0 var(--cut), var(--cut2) var(--cut), var(--cut2) var(--cut2), var(--cut) var(--cut2), var(--cut) 0,
+    calc(100% - var(--cut)) 0, calc(100% - var(--cut)) var(--cut2), calc(100% - var(--cut2)) var(--cut2), calc(100% - var(--cut2)) var(--cut), 100% var(--cut),
+    100% calc(100% - var(--cut)), calc(100% - var(--cut2)) calc(100% - var(--cut)), calc(100% - var(--cut2)) calc(100% - var(--cut2)), calc(100% - var(--cut)) calc(100% - var(--cut2)), calc(100% - var(--cut)) 100%,
+    var(--cut) 100%, var(--cut) calc(100% - var(--cut2)), var(--cut2) calc(100% - var(--cut2)), var(--cut2) calc(100% - var(--cut)), 0 calc(100% - var(--cut)));
+}
+.px.sm { --cut: 4px; --cut2: 2px; }
+
+/* ---------- Gerüst ---------- */
+.shell { min-height: 100vh; }
+.rail {
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 14px var(--pad) 10px;
+  background: linear-gradient(180deg, rgba(21, 18, 46, 0.96), rgba(13, 11, 31, 0.96));
+  border-bottom: 2px solid var(--edge);
+  position: sticky; top: 0; z-index: 10;
+  backdrop-filter: blur(6px);
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.brand h1 { font: 700 1.45rem/1 var(--pixel); margin: 0; letter-spacing: 0.02em; white-space: nowrap; }
+.brand h1 span { color: var(--mana); text-shadow: 0 0 14px rgba(122, 140, 255, 0.55); }
+.crystal { width: 1.55rem; height: 1.75rem; flex: none; filter: drop-shadow(0 0 8px rgba(122, 140, 255, 0.6)); }
+.rail-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text-2); font-size: 0.86rem; margin-left: auto; }
+.status .island { color: var(--text); font-weight: 700; }
+.dot { width: 8px; height: 8px; display: inline-block; background: var(--good); margin-right: 6px; box-shadow: 0 0 8px currentColor; color: var(--good); }
+.dot.stale { background: var(--gold); color: var(--gold); }
+.dot.off { background: var(--bad); color: var(--bad); }
+.nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad); }
+.nav::-webkit-scrollbar { display: none; }
+.nav button {
+  display: flex; align-items: center; gap: 8px; flex: none;
+  background: none; border: 0; padding: 8px 12px; cursor: pointer; color: var(--text-2); white-space: nowrap; font-size: 0.95rem;
+}
+.nav button .g { width: 1.2em; text-align: center; color: var(--c, var(--mana)); font-size: 0.95em; }
+.nav button:hover { color: var(--text); background: rgba(122, 140, 255, 0.07); }
+.nav button[aria-current="page"] { color: var(--text); background: var(--slab-2); box-shadow: inset 0 -2px 0 var(--c, var(--mana)); font-weight: 700; }
+.rail-foot { display: none; }
+.content { padding: var(--gap) var(--pad) 40px; min-width: 0; }
+
+@media (min-width: 1100px) {
+  .shell { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+  .rail {
+    height: 100vh; position: sticky; top: 0; border-bottom: 0; border-right: 2px solid var(--edge);
+    padding: 22px 14px 16px; gap: 22px; overflow-y: auto;
+  }
+  .rail-top { flex-direction: column; align-items: flex-start; }
+  .status { display: none; }
+  .nav { flex-direction: column; overflow: visible; margin: 0; padding: 0; gap: 2px; }
+  .nav button { padding: 9px 12px; font-size: 0.98rem; }
+  .nav button[aria-current="page"] { box-shadow: inset 3px 0 0 var(--c, var(--mana)); }
+  .rail-foot { display: flex; flex-direction: column; gap: 10px; margin-top: auto; color: var(--text-2); font-size: 0.85rem; }
+  .rail-foot .island { color: var(--text); font-weight: 700; display: flex; align-items: center; }
+  .content { padding: calc(var(--gap) + 10px) calc(var(--pad) + 6px) 48px; }
+  .rail .brand h1 { font-size: 1.22rem; }
+}
+
+/* ---------- Bausteine ---------- */
 .btn {
-  background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer;
-  color: var(--ink); font-size: 14px;
+  background: var(--slab-2); border: 0; padding: 7px 13px; cursor: pointer; color: var(--text); font-size: 0.9rem;
+  box-shadow: inset 2px 2px 0 var(--edge-hi), inset -2px -2px 0 var(--edge-lo);
 }
-.btn:hover { border-color: var(--mana); }
-.btn.primary { background: #1b3a5a; border-color: var(--mana); }
-.btn.quiet { background: transparent; }
+.btn:hover { background: var(--slab-3); }
+.btn:active { box-shadow: inset 2px 2px 0 var(--edge-lo), inset -2px -2px 0 var(--edge-hi); }
+.btn.primary { background: #2c3488; box-shadow: inset 2px 2px 0 #6f7cf0, inset -2px -2px 0 #161a52; }
+.btn.primary:hover { background: #343fa3; }
+.btn.quiet { background: transparent; box-shadow: inset 0 0 0 1px var(--edge); color: var(--text-2); }
+.btn.quiet:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--edge-hi); }
 
-/* Reiter */
-.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
-.tabs::-webkit-scrollbar { display: none; }
-.tab {
-  background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px 9px; cursor: pointer;
-  color: var(--ink-2); white-space: nowrap; font-size: 15px;
+.bar-row { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-bottom: var(--gap); }
+.chips { display: inline-flex; flex-wrap: wrap; gap: 2px; background: rgba(21, 18, 46, 0.85); padding: 3px; box-shadow: inset 0 0 0 1px var(--edge); }
+.chip { border: 0; background: none; padding: 5px 12px; cursor: pointer; color: var(--text-2); font-size: 0.9rem; }
+.chip:hover { color: var(--text); }
+.chip[aria-pressed="true"] { background: var(--slab-3); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent, var(--mana)); }
+input[type="search"], select {
+  background: rgba(10, 9, 24, 0.85); border: 0; box-shadow: inset 0 0 0 1px var(--edge); padding: 6px 10px; min-width: 0; font-size: 0.92rem;
 }
-.tab:hover { color: var(--ink); }
-.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent, var(--mana)); font-weight: 700; }
-@media (max-width: 480px) {
-  .tabs { justify-content: space-between; gap: 0; }
-  .tab { padding: 10px 4px 9px; font-size: 14px; }
-  .list .amt .lbl { display: none; }
-  .list li { grid-template-columns: 48px 1fr auto; }
-}
+input[type="search"]:focus, select:focus { box-shadow: inset 0 0 0 1px var(--mana); outline: none; }
 
-/* Bausteine */
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
-.chips { display: inline-flex; flex-wrap: wrap; gap: 4px; background: rgba(18, 26, 54, 0.7); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
-.chip { border: 0; background: none; padding: 5px 11px; border-radius: 6px; cursor: pointer; color: var(--ink-2); font-size: 14px; }
-.chip:hover { color: var(--ink); }
-.chip[aria-pressed="true"] { background: var(--panel-2); color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent, var(--mana)); }
-.panel { background: rgba(18, 26, 54, 0.78); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
-.panel > h2, .section-title { font: 600 18px/1.2 var(--pixel); margin: 0 0 12px; letter-spacing: 0.3px; }
-.panel.accent { border-top: 3px solid var(--accent); }
-.muted { color: var(--ink-3); }
-.small { font-size: 13px; }
-.grid { display: grid; gap: 12px; }
-.grid.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.grid.two { grid-template-columns: 1.35fr 1fr; }
-@media (max-width: 760px) { .grid.two { grid-template-columns: 1fr; } }
-.tile { background: rgba(10, 14, 32, 0.55); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
-.tile .label { color: var(--ink-2); font-size: 13px; display: flex; align-items: center; gap: 6px; }
-.tile .value { font-size: 22px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
-.tile .value.long { font-size: 18px; }
-.tile .sub { color: var(--ink-3); font-size: 13px; }
-.tile .sub > .line { white-space: nowrap; }
-.sym { display: inline-block; width: 1.1em; text-align: center; }
+/* Tafeln */
+.slab {
+  background: rgba(21, 18, 46, 0.9);
+  padding: var(--pad);
+  box-shadow: inset 2px 2px 0 var(--edge-hi), inset -2px -2px 0 var(--edge-lo), inset 0 0 0 2px var(--edge);
+  position: relative;
+  min-width: 0;
+  container-type: inline-size;
+}
+.slab.accent { box-shadow: inset 0 3px 0 var(--accent), inset 2px 2px 0 var(--edge-hi), inset -2px -2px 0 var(--edge-lo), inset 0 0 0 2px var(--edge); }
+.slab > h2, .slab-title {
+  font: 600 1.12rem/1.25 var(--pixel); margin: 0 0 0.8em; letter-spacing: 0.01em; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+}
+.slab > h2 .hint, .slab-title .hint { font: 400 0.82rem var(--body); color: var(--text-3); }
+.stack { display: grid; gap: var(--gap); }
+.cols { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; }
+.cols.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); }
+.cols.narrow { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.span-all { grid-column: 1 / -1; }
+.muted { color: var(--text-3); }
+.small { font-size: 0.86rem; }
+.num { font-variant-numeric: tabular-nums; }
 .pos { color: var(--good); }
 .neg { color: var(--bad); }
-.num { font-variant-numeric: tabular-nums; }
-.legendary { color: #ff8ad8; }
+.legendary { color: var(--legend); }
+.empty { color: var(--text-3); margin: 0; }
 
-/* Held: Einnahmen pro Stunde */
-.hero { display: grid; grid-template-columns: auto 1fr; gap: 6px 22px; align-items: end; }
-.hero .big {
-  font: 700 clamp(44px, 9vw, 70px)/1 var(--text); letter-spacing: -0.01em; font-variant-numeric: tabular-nums;
-  color: var(--gold); text-shadow: 0 0 22px rgba(255, 200, 58, 0.22);
-}
-.hero .big small { font-size: 0.36em; font-weight: 400; letter-spacing: 0; color: var(--ink-2); text-shadow: none; margin-left: 6px; }
-.hero .what { color: var(--ink-2); grid-column: 1 / -1; order: -1; }
-.hero .side { display: flex; gap: 18px; flex-wrap: wrap; padding-bottom: 6px; }
-.hero .side div { color: var(--ink-2); font-size: 14px; }
-.hero .side b { display: block; color: var(--ink); font-size: 18px; }
-@media (max-width: 560px) {
-  .hero { grid-template-columns: 1fr; }
-  .hero .side { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
-}
-.warn { background: rgba(255, 200, 58, 0.08); border: 1px solid rgba(255, 200, 58, 0.35); color: #ffe3a1; border-radius: 8px; padding: 8px 12px; margin-top: 12px; font-size: 14px; }
-.error { background: rgba(255, 107, 107, 0.08); border: 1px solid rgba(255, 107, 107, 0.4); color: #ffc4c4; border-radius: 8px; padding: 10px 12px; margin-top: 12px; }
+/* Kennzahlen */
+.stats { display: grid; gap: 2px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.6rem), 1fr)); }
+.stat { background: rgba(7, 6, 26, 0.55); padding: 10px 12px 11px; min-width: 0; }
+.stat .k { color: var(--text-2); font-size: 0.82rem; display: flex; align-items: center; gap: 6px; }
+.stat .k .g { color: var(--c, var(--text-2)); width: 1.1em; text-align: center; }
+.stat .v { font: 600 1.45rem/1.15 var(--body); font-variant-numeric: tabular-nums; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .v.sm { font-size: 1.15rem; }
+.stat .s { color: var(--text-3); font-size: 0.82rem; margin-top: 2px; }
+.stat .s > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Diagramme */
+/* ---------- Werkbank (Held) ---------- */
+.bench {
+  --accent: var(--gold);
+  display: grid; gap: var(--gap) calc(var(--gap) * 2);
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  background:
+    radial-gradient(70% 120% at 0% 0%, rgba(255, 207, 74, 0.08), transparent 60%),
+    radial-gradient(60% 120% at 100% 100%, rgba(122, 140, 255, 0.12), transparent 60%),
+    rgba(21, 18, 46, 0.92);
+}
+.bench-head { position: relative; z-index: 1; container-type: inline-size; min-width: 0; }
+.bench .what { color: var(--text-2); font-size: 0.95rem; }
+.bench .big {
+  font: 700 clamp(2.4rem, 14.5cqi, 7.2rem)/0.95 var(--pixel);
+  color: var(--gold); letter-spacing: 0.01em; margin: 6px 0 4px;
+  filter: drop-shadow(0 0 18px rgba(255, 207, 74, 0.32));
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.bench .big small { font: 600 0.32em var(--pixel); color: var(--text-2); text-shadow: none; margin-left: 0.3em; letter-spacing: 0; }
+.bench .trend { font-size: 0.92rem; color: var(--text-2); }
+.bench .side { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 10px 18px; margin-top: 16px; }
+.bench .side div { color: var(--text-2); font-size: 0.84rem; }
+.bench .side b { display: block; color: var(--text); font: 600 1.25rem/1.2 var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bench-chart { position: relative; z-index: 1; min-width: 0; align-self: end; }
+@media (min-width: 900px) {
+  .bench { grid-template-columns: minmax(19rem, 1fr) minmax(0, 1.7fr); }
+}
+.bench .big .glint {
+  /* Verzauberungs-Schimmer wie auf verzauberten Items: ein lila Glanz zieht langsam über die Zahl */
+  background: linear-gradient(105deg, var(--gold) 0 42%, #fff0c8 46%, #d7c4ff 50%, #b9a6ff 52%, var(--gold) 58% 100%);
+  background-size: 320% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: glint 7s ease-in-out 1.2s infinite;
+}
+@keyframes glint { 0% { background-position: 100% 0; } 45%, 100% { background-position: 0% 0; } }
+.warn { background: rgba(255, 207, 74, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 207, 74, 0.38); color: #ffe7a6; padding: 8px 12px; margin-top: 12px; font-size: 0.9rem; }
+.error { background: rgba(255, 107, 122, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 107, 122, 0.45); color: #ffc9cf; padding: 10px 12px; margin-bottom: var(--gap); }
+
+/* ---------- Diagramme ---------- */
 .chart { position: relative; width: 100%; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-.chart .axis { fill: var(--ink-3); font: 11px var(--text); }
+.chart .axis { fill: var(--text-3); font: 0.72rem var(--body); }
 .chart .gridline { stroke: var(--grid); stroke-width: 1; }
-.chart .baseline { stroke: #3a4577; stroke-width: 1; }
-.legend-line { display: flex; gap: 14px; flex-wrap: wrap; color: var(--ink-2); font-size: 13px; margin-top: 8px; }
-.legend-line i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.chart .baseline { stroke: #4a4290; stroke-width: 1; }
+.chart .lbl { font: 600 0.78rem var(--body); fill: var(--text-2); }
+.legend { display: flex; gap: 6px 16px; flex-wrap: wrap; color: var(--text-2); font-size: 0.84rem; margin-top: 10px; align-items: center; }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+.legend i.line { height: 3px; width: 14px; vertical-align: 3px; }
+.legend i.dotm { border-radius: 50%; }
+.legend .btn { margin-left: auto; }
 #tip {
-  position: fixed; z-index: 20; pointer-events: none; background: #0a0f24; border: 1px solid var(--line); border-radius: 8px;
-  padding: 8px 10px; font-size: 13px; color: var(--ink-2); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); max-width: 260px; display: none;
+  position: fixed; z-index: 30; pointer-events: none; display: none; max-width: 280px;
+  background: rgba(16, 2, 18, 0.95); padding: 8px 11px 9px; font-size: 0.84rem; color: var(--text-2);
+  /* wie ein Item-Tooltip im Spiel: lila Rahmen */
+  box-shadow: inset 0 0 0 2px #10021a, inset 0 0 0 4px #4b1fbf, 0 10px 28px rgba(0, 0, 0, 0.55);
 }
-#tip b { color: var(--ink); font-size: 15px; display: block; }
+#tip b { color: var(--text); font: 600 1rem var(--pixel); display: block; margin-bottom: 2px; }
+#tip .sw { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 
-/* Tabellen */
+/* Rangliste mit Balken (HTML, wächst mit) */
+.rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; }
+.rank .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank .n small { color: var(--text-3); margin-left: 6px; }
+.rank .v { font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; font-size: 0.92rem; }
+.rank .track { grid-column: 1 / -1; height: 6px; background: rgba(46, 40, 88, 0.6); }
+.rank .track span { display: block; height: 100%; background: var(--c, var(--mana)); min-width: 2px; }
+
+/* Wärmekarte */
+.heat { display: grid; gap: 2px; grid-template-columns: 2.6rem repeat(24, minmax(0, 1fr)); font-size: 0.72rem; color: var(--text-3); }
+.heat .c { aspect-ratio: 1.25; min-height: 10px; background: rgba(46, 40, 88, 0.45); }
+.heat .c:hover { outline: 2px solid var(--text); outline-offset: -1px; }
+.heat .h { text-align: center; }
+.heat .d { align-self: center; }
+.ramp { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.8rem; color: var(--text-3); }
+.ramp span { display: block; width: 120px; height: 8px; background: linear-gradient(90deg, rgba(255, 207, 74, 0.12), #ffcf4a); }
+
+/* ---------- Tabellen ---------- */
+.tbl-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th { text-align: left; color: var(--ink-2); font-weight: 400; font-size: 13px; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-td { padding: 8px; border-bottom: 1px solid rgba(39, 49, 95, 0.55); vertical-align: middle; }
+th { text-align: left; color: var(--text-2); font-weight: 400; font-size: 0.82rem; padding: 6px 8px; border-bottom: 2px solid var(--edge); white-space: nowrap; }
+td { padding: 9px 8px; border-bottom: 1px solid rgba(46, 40, 88, 0.7); vertical-align: middle; }
 th.r, td.r { text-align: right; }
 tr.click { cursor: pointer; }
-tr.click:hover td { background: rgba(74, 168, 255, 0.06); }
-tr.sel td { background: rgba(74, 168, 255, 0.12); }
+tr.click:hover td { background: rgba(122, 140, 255, 0.06); }
+tr.sel td { background: rgba(122, 140, 255, 0.13); }
+tr.detail > td { background: rgba(7, 6, 26, 0.45); padding: 12px 10px 14px; }
 .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.who b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.head { width: 28px; height: 28px; border-radius: 4px; image-rendering: pixelated; background: var(--panel-2); flex: none; display: inline-grid; place-items: center; font: 700 14px var(--pixel); color: var(--ink-2); }
-.head.sm { width: 18px; height: 18px; font-size: 10px; border-radius: 3px; }
-.bar { height: 4px; background: #5a2a2a; border-radius: 2px; overflow: hidden; margin-top: 3px; }
-.bar > span { display: block; height: 100%; background: var(--good); }
-@media (max-width: 640px) {
+.who b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.who .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.head { width: 30px; height: 30px; image-rendering: pixelated; background: var(--slab-3); flex: none; display: inline-grid; place-items: center; font: 700 14px var(--pixel); color: var(--text-2); }
+.head.sm { width: 18px; height: 18px; font-size: 10px; }
+.head.lg { width: 44px; height: 44px; font-size: 20px; }
+.pdot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--c); flex: none; }
+.ratebar { height: 5px; background: rgba(255, 107, 122, 0.45); margin-top: 4px; min-width: 60px; }
+.ratebar > span { display: block; height: 100%; background: var(--good); }
+@container (max-width: 640px) {
   table.cards thead { display: none; }
-  table.cards tr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
-  table.cards td { border: 0; padding: 2px 4px; text-align: left !important; }
+  table.cards tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; padding: 10px 2px; border-bottom: 1px solid var(--edge); }
+  table.cards tr.detail { display: block; padding: 0; }
+  table.cards td { border: 0; padding: 2px 4px; text-align: left !important; min-width: 0; }
   table.cards td:first-child { grid-column: 1 / -1; padding-bottom: 6px; }
-  table.cards td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-3); font-size: 12px; }
+  table.cards td[data-label]::before { content: attr(data-label); display: block; color: var(--text-3); font-size: 0.75rem; }
 }
 
-/* Karten mit Rekorden */
-.records { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-.record { background: rgba(10, 14, 32, 0.55); border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 8px; padding: 10px 12px; }
-.record .t { color: var(--ink-2); font-size: 13px; }
-.record .v { font-weight: 700; margin-top: 2px; }
-.record .s { color: var(--ink-3); font-size: 13px; }
+/* Rekorde */
+.records { display: grid; gap: 2px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.record { background: rgba(7, 6, 26, 0.55); padding: 10px 12px; box-shadow: inset 0 2px 0 var(--accent, var(--edge)); min-width: 0; }
+.record .t { color: var(--text-2); font-size: 0.82rem; }
+.record .v { font-weight: 700; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.record .s { color: var(--text-3); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; }
+
+/* Spieler-Karten */
+.players { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); }
+.pcard { background: rgba(21, 18, 46, 0.9); padding: 12px 14px; cursor: pointer; border: 0; text-align: left; color: inherit; width: 100%;
+  box-shadow: inset 0 3px 0 var(--c), inset 2px 2px 0 var(--edge-hi), inset -2px -2px 0 var(--edge-lo), inset 0 0 0 2px var(--edge); }
+.pcard:hover { background: rgba(29, 25, 64, 0.95); }
+.pcard .top { display: flex; gap: 10px; align-items: center; }
+.pcard .name { font: 700 1.05rem/1.2 var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcard .seen { color: var(--text-3); font-size: 0.8rem; }
+.pcard .facts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 0.86rem; color: var(--text-2); }
+.pcard .facts span { white-space: nowrap; }
+.pcard .facts .g { color: var(--c2, var(--text-2)); margin-right: 3px; }
 
 /* Listen */
 .list { list-style: none; margin: 0; padding: 0; }
-.list li { display: grid; grid-template-columns: 58px 1fr auto; gap: 10px; padding: 8px 4px; border-bottom: 1px solid rgba(39, 49, 95, 0.55); align-items: center; }
-.list li.leg { background: linear-gradient(90deg, rgba(255, 46, 99, 0.14), rgba(224, 60, 255, 0.10)); border-radius: 6px; }
-.list .time { color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.3; }
-.list .time small { display: block; color: var(--ink-3); font-size: 12px; }
+.list li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; gap: 10px; padding: 8px 2px; border-bottom: 1px solid rgba(46, 40, 88, 0.7); align-items: center; }
+.list li:last-child { border-bottom: 0; }
+.list li.leg { background: linear-gradient(90deg, rgba(255, 95, 210, 0.14), rgba(122, 140, 255, 0.05)); }
+.list .time { color: var(--text-2); font-size: 0.84rem; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.list .time small { display: block; color: var(--text-3); font-size: 0.76rem; }
 .list .main { min-width: 0; }
 .list .main b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.list .main > span { color: var(--ink-3); font-size: 13px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list .main > span { color: var(--text-3); font-size: 0.84rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list .amt { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.day { font: 600 15px var(--pixel); color: var(--ink-2); margin: 16px 0 4px; }
-.kind { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-size: 12px; margin-right: 6px; vertical-align: -4px; background: var(--panel-2); }
-input[type="search"], input[type="text"], select {
-  background: rgba(10, 14, 32, 0.8); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 0;
+.kind { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; font-size: 0.8em; margin-right: 6px; vertical-align: 0.05em; background: var(--slab-3); }
+.day { font: 600 0.98rem var(--pixel); color: var(--text-2); margin: 18px 0 4px; }
+.day:first-of-type { margin-top: 4px; }
+@container (max-width: 420px) {
+  .list .amt .lbl { display: none; }
+  .list li { grid-template-columns: 3rem minmax(0, 1fr) auto; gap: 8px; }
 }
 
 /* Code-Eingabe */
-.gate { max-width: 560px; margin: 8vh auto 0; }
-.gate h2 { font: 700 22px var(--pixel); margin: 0 0 8px; }
-.gate p { color: var(--ink-2); margin: 0 0 12px; }
+.gate { min-height: 100vh; display: grid; place-items: center; padding: 24px var(--pad); }
+.gate .slab { width: min(36rem, 100%); }
+.gate h2 { font: 700 1.5rem var(--pixel); margin: 14px 0 8px; }
+.gate p { color: var(--text-2); margin: 0 0 12px; }
 .gate textarea {
-  width: 100%; min-height: 84px; resize: vertical; background: rgba(10, 14, 32, 0.85); border: 1px solid var(--line);
-  border-radius: 8px; padding: 10px; color: var(--ink); font: 14px/1.4 ui-monospace, Consolas, monospace; word-break: break-all;
+  width: 100%; min-height: 5.4rem; resize: vertical; background: rgba(7, 6, 26, 0.85); border: 0; box-shadow: inset 0 0 0 1px var(--edge);
+  padding: 10px; color: var(--text); font: 0.9rem/1.4 ui-monospace, Consolas, monospace; word-break: break-all;
 }
-.gate label { display: flex; gap: 8px; align-items: center; color: var(--ink-2); font-size: 14px; margin: 10px 0 14px; }
-.progress { color: var(--ink-2); font-size: 14px; }
-footer { color: var(--ink-3); font-size: 13px; padding: 24px 0 40px; display: flex; gap: 12px; flex-wrap: wrap; }
-[hidden] { display: none !important; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.gate textarea:focus { box-shadow: inset 0 0 0 1px var(--mana); outline: none; }
+.gate label { display: flex; gap: 8px; align-items: center; color: var(--text-2); font-size: 0.9rem; margin: 10px 0 14px; }
+.gate .error { margin: 12px 0 0; }
+.progress { color: var(--text-2); font-size: 0.92rem; margin-bottom: var(--gap); }
+footer.foot { color: var(--text-3); font-size: 0.84rem; padding: 26px 0 0; display: flex; gap: 10px 14px; flex-wrap: wrap; align-items: center; }
+footer.foot .grow { flex: 1 1 16rem; }
+.loading-veil { opacity: 0.6; transition: opacity 0.2s; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+@media print {
+  .rail, footer.foot, .bar-row { display: none !important; }
+  body { background: #fff; color: #000; }
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand">
-      <svg class="crystal" viewBox="0 0 9 10" aria-hidden="true">
-        <path fill="#ffffff" d="M4 0h1v1H4zM3 1h1v1H3zM2 2h1v1H2zM1 3h1v1H1zM0 4h1v1H0z"/>
-        <path fill="#9af4ff" d="M4 1h1v1H4zM3 2h2v1H3zM2 3h3v1H2zM1 4h4v1H1zM0 5h4v1H0zM1 6h3v1H1zM2 7h2v1H2zM3 8h1v1H3z"/>
-        <path fill="#3ac8ff" d="M5 1h1v1H5zM5 2h2v1H5zM5 3h3v1H5zM5 4h3v1H5zM4 5h4v1H4zM4 6h3v1H4zM4 7h2v1H4zM4 8h1v1H4z"/>
-        <path fill="#7a4ae0" d="M8 4h1v2H8zM7 6h1v1H7zM6 7h1v1H6zM5 8h1v1H5zM4 9h1v1H4z"/>
-      </svg>
-      <h1>Mana <span>Manager</span></h1>
-    </div>
-    <div class="meta" id="meta" hidden>
-      <span><span class="dot" id="state-dot"></span><span class="island" id="island"></span></span>
-      <span id="updated"></span>
-      <button class="btn" id="reload" type="button">Aktualisieren</button>
-    </div>
-  </header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="crystal" viewBox="0 0 9 10" shape-rendering="crispEdges">
+    <path fill="#ffffff" d="M4 0h1v1H4zM3 1h1v1H3zM2 2h1v1H2zM1 3h1v1H1zM0 4h1v1H0z"/>
+    <path fill="#b9c2ff" d="M4 1h1v1H4zM3 2h2v1H3zM2 3h3v1H2zM1 4h4v1H1zM0 5h4v1H0zM1 6h3v1H1zM2 7h2v1H2zM3 8h1v1H3z"/>
+    <path fill="#7a8cff" d="M5 1h1v1H5zM5 2h2v1H5zM5 3h3v1H5zM5 4h3v1H5zM4 5h4v1H4zM4 6h3v1H4zM4 7h2v1H4zM4 8h1v1H4z"/>
+    <path fill="#3b2a9a" d="M8 4h1v2H8zM7 6h1v1H7zM6 7h1v1H6zM5 8h1v1H5zM4 9h1v1H4z"/>
+  </symbol>
+</svg>
 
-  <section class="gate panel" id="gate" hidden>
-    <h2>Team-Statistiken öffnen</h2>
-    <p>Füge euren Freigabe-Code ein. Es ist derselbe, mit dem ihr im Spiel mitlest (<code>/infsync join …</code>; beim Teilen-Account zeigt <code>/infsync code</code> ihn an).</p>
+<section class="gate" id="gate" hidden>
+  <div class="slab px">
+    <svg class="crystal" style="width:2.6rem;height:2.9rem" aria-hidden="true"><use href="#crystal"/></svg>
+    <h2>Mana Manager öffnen</h2>
+    <p>Füge euren Freigabe-Code ein – derselbe, mit dem ihr im Spiel mitlest. Beim Teilen-Account zeigt <code>/infsync code</code> ihn an.</p>
     <form id="gate-form">
       <textarea id="gate-code" spellcheck="false" autocomplete="off" placeholder="IT2.…" aria-label="Freigabe-Code"></textarea>
       <label><input type="checkbox" id="gate-remember" checked> Auf diesem Gerät merken</label>
       <button class="btn primary" type="submit">Öffnen</button>
     </form>
     <div class="error" id="gate-error" hidden></div>
-    <p class="small muted" style="margin-top:14px">Der Code bleibt auf diesem Gerät. Die Daten werden verschlüsselt von GitHub geladen und erst hier im Browser entschlüsselt.</p>
-  </section>
+    <p class="small muted" style="margin:16px 0 0">Der Code bleibt auf diesem Gerät. Die Daten kommen verschlüsselt von GitHub und werden erst hier im Browser entschlüsselt.</p>
+  </div>
+</section>
 
-  <div id="app" hidden>
-    <nav class="tabs" role="tablist" id="tabs"></nav>
+<div class="shell" id="app" hidden>
+  <aside class="rail">
+    <div class="rail-top">
+      <a class="brand" href="#" id="brand" aria-label="Mana Manager, zur Übersicht">
+        <svg class="crystal" aria-hidden="true"><use href="#crystal"/></svg>
+        <h1>Mana <span>Manager</span></h1>
+      </a>
+      <div class="status" id="status-top"></div>
+    </div>
+    <nav class="nav" id="nav" aria-label="Bereiche"></nav>
+    <div class="rail-foot" id="status-side"></div>
+  </aside>
+  <div class="content">
     <div class="progress" id="progress" hidden></div>
     <div class="error" id="load-error" hidden></div>
-    <main id="view"></main>
-    <footer>
-      <span id="foot-note"></span>
+    <main id="view" tabindex="-1"></main>
+    <footer class="foot">
+      <span class="grow" id="foot-note"></span>
       <button class="btn quiet" type="button" id="copy-link">Link mit Code kopieren</button>
       <button class="btn quiet" type="button" id="forget">Code auf diesem Gerät vergessen</button>
     </footer>
   </div>
 </div>
 <div id="tip" role="tooltip"></div>
-
 <script>
 'use strict';
 
@@ -270,9 +433,14 @@ const HOUR = 3600000;
 const KIND = {
   B: { label: 'Boss-Loot', short: 'Boss', sym: '☠', color: 'var(--boss)' },
   L: { label: 'Legendär', short: 'Legendär', sym: '♛', color: 'var(--legend)' },
-  D: { label: 'Seltener Drop', short: 'Drops', sym: '★', color: 'var(--gold)' },
-  G: { label: 'Verlosung', short: 'Verlosungen', sym: '✦', color: '#d8a0ff' },
-  A: { label: 'Auktion', short: 'Auktionen', sym: '$', color: 'var(--loot)' },
+  D: { label: 'Seltener Drop', short: 'Drops', sym: '★', color: 'var(--drop)' },
+  G: { label: 'Verlosung', short: 'Verlosungen', sym: '✦', color: 'var(--give)' },
+  A: { label: 'Auktion', short: 'Verkäufe', sym: '$', color: 'var(--sale)' },
+};
+const CUR = {
+  $: { name: 'Geld', chip: '$ Geld', color: 'var(--gold)' },
+  c: { name: 'Cubits', chip: '◆ Cubits', color: 'var(--cubit)' },
+  m: { name: 'Mana', chip: '✦ Mana', color: 'var(--mana)' },
 };
 
 const store = {
@@ -288,13 +456,12 @@ function h(tag, props, ...kids) {
     for (const [k, v] of Object.entries(props)) {
       if (v == null || v === false) continue;
       if (k === 'class') e.className = v;
-      else if (k === 'text') e.textContent = v;
       else if (k === 'style') e.style.cssText = v;
       else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
       else e.setAttribute(k, v === true ? '' : v);
     }
   }
-  for (const kid of kids.flat()) {
+  for (const kid of kids.flat(Infinity)) {
     if (kid == null || kid === false) continue;
     e.append(kid instanceof Node ? kid : String(kid));
   }
@@ -311,7 +478,8 @@ function s(tag, attrs, ...kids) {
 // ============================================================ Zahlen und Zeiten
 
 const nf0 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
-function nf(v, d) { return new Intl.NumberFormat('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+const nfCache = {};
+function nf(v, d) { return (nfCache[d] || (nfCache[d] = new Intl.NumberFormat('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }))).format(v); }
 function compact(v) {
   const a = Math.abs(v);
   const sign = v < 0 ? '−' : '';
@@ -332,17 +500,24 @@ function cubitNum(v) {
 function cubits(v) { const t = cubitNum(v); return (v < 0 ? '−' : '') + t + (t === '1' ? ' Cubit' : ' Cubits'); }
 function mana(v) { const a = Math.abs(v); return (v < 0 ? '−' : '') + (a >= 1e7 ? compact(a) : nf0.format(Math.round(a))) + ' Mana'; }
 function amount(v, cur) { return cur === 'c' ? cubits(v) : cur === 'm' ? mana(v) : money(v); }
+function amountShort(v, cur) { return cur === 'c' ? cubitNum(v) : compact(v); }
 /** "+1.000 $" grün, "−500 $" rot, "±0" grau – das Vorzeichen trägt die Bedeutung, nicht nur die Farbe */
+function signedText(v, cur) {
+  const eps = cur === 'c' ? 0.005 : 0.5;
+  if (Math.abs(v) < eps) return '±0' + (cur === 'c' ? ' Cubits' : cur === 'm' ? ' Mana' : ' $');
+  return (v > 0 ? '+' : '−') + amount(Math.abs(v), cur);
+}
 function signedEl(v, cur, tag = 'span') {
   const eps = cur === 'c' ? 0.005 : 0.5;
-  if (Math.abs(v) < eps) return h(tag, { class: 'muted' }, '±0' + (cur === 'c' ? ' Cubits' : cur === 'm' ? ' Mana' : ' $'));
-  const txt = cur === 'c' ? cubitNum(v) + (cubitNum(v) === '1' ? ' Cubit' : ' Cubits') : cur === 'm' ? mana(Math.abs(v)) : compact(Math.abs(v)) + ' $';
-  return h(tag, { class: v > 0 ? 'pos' : 'neg' }, (v > 0 ? '+' : '−') + txt);
+  return h(tag, { class: Math.abs(v) < eps ? 'muted' : v > 0 ? 'pos' : 'neg' }, signedText(v, cur));
 }
 const pad = (n) => String(n).padStart(2, '0');
 function clock(t) { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function dateShort(t) { const d = new Date(t); return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.'; }
+function dateLong(t) { return new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }); }
 function dayStart(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+function weekday(t) { return (new Date(t).getDay() + 6) % 7; }
 function dayName(t) {
   const today = dayStart(Date.now());
   const d = dayStart(t);
@@ -359,6 +534,12 @@ function ago(ms) {
   const d = Math.floor(hrs / 24);
   return d === 1 ? 'vor 1 Tag' : 'vor ' + d + ' Tagen';
 }
+function durationText(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 60) return m + ' Min';
+  const hrs = Math.floor(m / 60);
+  return hrs < 24 ? hrs + ' h ' + (m % 60) + ' Min' : Math.floor(hrs / 24) + ' T ' + (hrs % 24) + ' h';
+}
 function since(range) {
   const now = Date.now();
   switch (range) {
@@ -370,6 +551,8 @@ function since(range) {
   }
 }
 const RANGES = [['today', 'Heute'], ['7d', '7 Tage'], ['30d', '30 Tage'], ['all', 'Gesamt']];
+const RANGE_TEXT = { today: 'heute', '24h': 'in 24 Stunden', '7d': 'in 7 Tagen', '30d': 'in 30 Tagen', all: 'insgesamt' };
+const plural = (n, one, many) => nf0.format(n) + ' ' + (n === 1 ? one : many);
 
 // ============================================================ Code und Entschlüsselung
 
@@ -407,9 +590,14 @@ class LoadError extends Error {
 const S = {
   codeStr: null, code: null, key: null, idx: null, data: null, loadedAt: 0, loading: false,
   tab: store.get('mm-tab') || 'overview',
-  incRange: '24h', teamRange: '7d', flipRange: '7d', flipCur: '$',
+  incRange: '24h', incTable: false,
+  teamRange: '7d', teamSel: null,
+  bossRange: 'all', bossSel: null,
+  dropRange: '30d',
+  marketRange: '30d',
+  flipRange: '7d', flipCur: store.get('mm-cur') || '$', flipSel: null,
+  deathRange: '30d',
   lootKind: 'all', lootPlayer: '', lootQuery: '', lootLimit: 150,
-  teamSel: null, flipSel: null, incTable: false,
   cache: { months: {}, team: {} },
 };
 
@@ -481,7 +669,8 @@ async function refresh(first) {
   S.loading = true;
   const prog = document.getElementById('progress');
   const err = document.getElementById('load-error');
-  document.getElementById('view').style.opacity = S.data ? '0.6' : '1';
+  const view = document.getElementById('view');
+  if (S.data) view.classList.add('loading-veil');
   try {
     if (first) { prog.hidden = false; prog.textContent = 'Lade Übersicht …'; }
     const idx = await fetchFile('it-index.bin');
@@ -517,68 +706,89 @@ async function refresh(first) {
   } catch (e) {
     err.hidden = false;
     err.textContent = e.message || String(e);
-    if (e.status === 'key' || e.status === 404) document.getElementById('state-dot').className = 'dot off';
   } finally {
     S.loading = false;
     prog.hidden = true;
-    document.getElementById('view').style.opacity = '1';
-    updateMeta();
+    view.classList.remove('loading-veil');
+    updateStatus();
   }
 }
 
 function buildData() {
   const income = [];
-  const mana = [];
+  const manaT = [];
   for (const m of Object.values(S.cache.months)) {
     for (const x of m.e) income.push({ t: +x[0], a: +x[1], m: Math.max(1, +x[2] || 0) });
-    for (const t of m.m) mana.push(+t);
+    for (const t of m.m) manaT.push(+t);
   }
   income.sort((a, b) => a.t - b.t);
-  mana.sort((a, b) => a - b);
+  manaT.sort((a, b) => a - b);
   const loot = [];
   const deaths = [];
   const flips = [];
   for (const p of Object.values(S.cache.team)) {
     for (const x of p.l) if (KIND[x[1]]) loot.push({ t: +x[0], k: x[1], p: String(x[2]), i: String(x[3]), d: String(x[4] || ''), a: +x[5], c: String(x[6] || '') });
-    for (const x of p.d) deaths.push({ t: +x[0], p: String(x[1]), c: String(x[2] || '') });
+    for (const x of p.d) deaths.push({ t: +x[0], p: String(x[1]), c: String(x[2] || '') || 'unbekannt' });
     for (const x of p.f) flips.push({ t: +x[0], p: String(x[1]), w: +x[2] === 1, a: +x[3], c: x[4] === 'c' || x[4] === 'm' ? x[4] : '$' });
   }
   loot.sort((a, b) => a.t - b.t);
   deaths.sort((a, b) => a.t - b.t);
   flips.sort((a, b) => a.t - b.t);
   const names = new Map();
-  const add = (n) => { if (n && !names.has(n.toLowerCase())) names.set(n.toLowerCase(), n); };
-  for (const x of loot) add(x.p);
-  for (const x of deaths) add(x.p);
-  for (const x of flips) add(x.p);
-  if (S.idx.team && S.idx.team.acct) add(S.idx.team.acct);
-  return { income, mana, outages: outagesOf(mana), loot, deaths, flips, players: [...names.values()].sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' })) };
+  const seen = new Map();
+  const add = (n, t) => {
+    if (!n) return;
+    const k = n.toLowerCase();
+    if (!names.has(k)) names.set(k, n);
+    if (t) seen.set(k, Math.max(seen.get(k) || 0, t));
+  };
+  for (const x of loot) add(x.p, x.t);
+  for (const x of deaths) add(x.p, x.t);
+  for (const x of flips) add(x.p, x.t);
+  if (S.idx.team && S.idx.team.acct) add(S.idx.team.acct, 0);
+  const players = [...names.values()].sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
+  const color = new Map(players.map((p, i) => [p.toLowerCase(), i < 8 ? 'var(--p' + (i + 1) + ')' : 'var(--text-3)']));
+  return { income, mana: manaT, outages: outagesOf(manaT), loot, deaths, flips, players, color, seen };
 }
+function pColor(name) { return S.data.color.get(String(name).toLowerCase()) || 'var(--text-3)'; }
+function lastSeen(name) { return S.data.seen.get(String(name).toLowerCase()) || 0; }
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
-function updateMeta() {
+function updateStatus() {
   if (!S.code) return;
-  document.getElementById('meta').hidden = false;
-  document.getElementById('island').textContent = 'Insel ' + (S.idx && S.idx.island ? S.idx.island : S.code.island);
+  const island = 'Insel ' + (S.idx && S.idx.island ? S.idx.island : S.code.island);
   const up = S.idx && S.idx.updated ? S.idx.updated : 0;
   const age = up ? Date.now() - up : Infinity;
-  const dot = document.getElementById('state-dot');
-  if (!document.getElementById('load-error').hidden && !S.data) dot.className = 'dot off';
-  else dot.className = age > 30 * 60000 ? 'dot stale' : 'dot';
-  document.getElementById('updated').textContent = up ? 'Stand ' + ago(age) : '';
+  const errShown = !document.getElementById('load-error').hidden;
+  const cls = errShown && !S.data ? 'dot off' : age > 30 * 60000 ? 'dot stale' : 'dot';
+  const title = errShown && !S.data ? 'keine Daten' : age > 30 * 60000 ? 'Stand älter als 30 Minuten' : 'aktuell';
+  const stand = up ? 'Stand ' + ago(age) : '';
+  const reload = () => h('button', { class: 'btn', type: 'button', onclick: () => refresh(false) }, S.loading ? 'Lädt …' : 'Aktualisieren');
+  document.getElementById('status-top').replaceChildren(
+    h('span', { class: 'island' }, h('span', { class: cls, title }), island), stand ? h('span', null, stand) : null, reload());
+  document.getElementById('status-side').replaceChildren(
+    h('div', { class: 'island' }, h('span', { class: cls, title }), island), stand ? h('div', null, stand) : null,
+    h('div', null, reload()));
   const acct = S.idx && S.idx.team && S.idx.team.acct;
-  document.getElementById('foot-note').textContent = acct ? 'Daten vom Teilen-Account ' + acct + '.' : '';
+  const d = S.data;
+  const facts = d ? [plural(d.income.length, 'Einnahmen-Meldung', 'Einnahmen-Meldungen'), plural(d.loot.length, 'Fund', 'Funde'),
+    plural(d.flips.length, 'Coinflip', 'Coinflips'), plural(d.deaths.length, 'Tod', 'Tode')].join(', ') : '';
+  const first = d ? Math.min(...[d.income[0], d.loot[0], d.flips[0], d.deaths[0]].filter(Boolean).map((x) => x.t)) : 0;
+  document.getElementById('foot-note').textContent = (acct ? 'Daten vom Teilen-Account ' + acct + '. ' : '')
+    + (facts ? facts + (isFinite(first) ? ' seit ' + dateLong(first) : '') + '.' : '');
 }
 
 // ============================================================ Auswertungen
 
 function incomeWindow(from, to) {
-  let a = 0, m = 0, n = 0, max = 0, min = Infinity;
+  let a = 0, m = 0, n = 0, max = 0, min = Infinity, maxT = 0;
   for (const e of S.data.income) {
     if (e.t <= from || e.t > to) continue;
     a += e.a; m += e.m; n++;
-    max = Math.max(max, e.a); min = Math.min(min, e.a);
+    if (e.a > max) { max = e.a; maxT = e.t; }
+    min = Math.min(min, e.a);
   }
-  return { sum: a, minutes: m, n, max, min: n ? min : 0, rate: m ? a * 60 / m : -1 };
+  return { sum: a, minutes: m, n, max, maxT, min: n ? min : 0, rate: m ? a * 60 / m : -1 };
 }
 /**
  * "One of your minions has run out of mana" kommt, solange Minions leer sind, immer wieder. Meldungen mit höchstens
@@ -589,19 +799,34 @@ function outagesOf(sorted) {
   const out = [];
   for (const t of sorted) {
     const last = out[out.length - 1];
-    if (last && t - last.e <= OUTAGE_GAP) last.e = Math.max(last.e, t);
-    else out.push({ s: t, e: t });
+    if (last && t - last.e <= OUTAGE_GAP) { last.e = Math.max(last.e, t); last.n++; }
+    else out.push({ s: t, e: t, n: 1 });
   }
   return out;
 }
 function outagesIn(from, to) { return S.data.outages.filter((o) => o.e > from && o.s <= to); }
 function manaIn(from, to) { return outagesIn(from, to).length; }
 function outageMs(from, to) { return outagesIn(from, to).reduce((a, o) => a + Math.max(0, Math.min(o.e, to) - Math.max(o.s, from)), 0); }
-function durationText(ms) {
-  const m = Math.round(ms / 60000);
-  if (m < 60) return m + ' Min';
-  const hrs = Math.floor(m / 60);
-  return hrs < 24 ? hrs + ' h ' + (m % 60) + ' Min' : Math.floor(hrs / 24) + ' T ' + (hrs % 24) + ' h';
+
+/** Einnahmen je Kalendertag (lokale Zeit): [{day, sum, n}] */
+function incomeByDay() {
+  const m = new Map();
+  for (const e of S.data.income) {
+    const d = dayStart(e.t);
+    const x = m.get(d) || { day: d, sum: 0, n: 0, minutes: 0 };
+    x.sum += e.a; x.n++; x.minutes += e.m;
+    m.set(d, x);
+  }
+  return [...m.values()].sort((a, b) => a.day - b.day);
+}
+/** Einnahmen je voller Stunde: [{t, sum}] */
+function incomeByHour() {
+  const m = new Map();
+  for (const e of S.data.income) {
+    const t = Math.floor(e.t / HOUR) * HOUR;
+    m.set(t, (m.get(t) || 0) + e.a);
+  }
+  return [...m.entries()].map(([t, sum]) => ({ t, sum }));
 }
 
 function teamStats(from) {
@@ -610,30 +835,28 @@ function teamStats(from) {
     const k = p.toLowerCase();
     let x = m.get(k);
     if (!x) {
-      x = { name: p, B: 0, L: 0, D: 0, G: 0, giveC: 0, A: 0, money: 0, cub: 0, deaths: 0, killers: new Map(),
-        lastLoot: null, lastLeg: null, lastDeath: null, bestSale: null, lastSeen: 0 };
+      x = { name: p, B: 0, L: 0, D: 0, G: 0, giveC: 0, giveM: 0, A: 0, money: 0, cub: 0, deaths: 0, killers: new Map(),
+        lastLoot: null, lastLeg: null, lastDeath: null, bestSale: null };
       m.set(k, x);
     }
     return x;
   };
   for (const p of S.data.players) get(p);
   for (const e of S.data.loot) {
-    const x = get(e.p);
-    x.lastSeen = Math.max(x.lastSeen, e.t);
     if (e.t < from) continue;
+    const x = get(e.p);
     x[e.k]++;
     x.lastLoot = e;
     if (e.k === 'L') x.lastLeg = e;
-    if (e.k === 'G' && e.c === 'c') x.giveC += e.a;
-    if (e.k === 'A') {
+    if (e.k === 'G' && e.a > 0) { if (e.c === 'c') x.giveC += e.a; else if (e.c === '$') x.giveM += e.a; }
+    if (e.k === 'A' && e.a > 0) {
       if (e.c === '$') { x.money += e.a; if (!x.bestSale || e.a > x.bestSale.a) x.bestSale = e; }
       else if (e.c === 'c') x.cub += e.a;
     }
   }
   for (const d of S.data.deaths) {
-    const x = get(d.p);
-    x.lastSeen = Math.max(x.lastSeen, d.t);
     if (d.t < from) continue;
+    const x = get(d.p);
     x.deaths++;
     x.killers.set(d.c, (x.killers.get(d.c) || 0) + 1);
     x.lastDeath = d;
@@ -643,76 +866,157 @@ function teamStats(from) {
     let top = null, n = 0;
     for (const [k, v] of x.killers) if (v > n) { top = k; n = v; }
     x.topKiller = top; x.topKillerN = n;
+    x.finds = x.B + x.L + x.D + x.G + x.A;
   }
-  out.sort((a, b) => (b.B + b.L + b.D + b.A + b.G) - (a.B + a.L + a.D + a.A + a.G) || a.name.localeCompare(b.name));
+  out.sort((a, b) => b.finds - a.finds || a.name.localeCompare(b.name));
   return out;
 }
 
 /** Wie in der Mod: Niederlage = Einsatz verloren; Sieg = Topf (2 × Einsatz) ausgezahlt → Gewinn = halbe Auszahlung. */
 function flipStake(f) { return f.w ? f.a / 2 : f.a; }
 function flipNet(f) { return f.w ? f.a / 2 : -f.a; }
-function flipStats(cur, from) {
+function flipStats(cur, from, to = Infinity) {
   const m = new Map();
   const get = (p) => {
     const k = p.toLowerCase();
-    if (!m.has(k)) m.set(k, { name: p, flips: 0, wins: 0, losses: 0, wagered: 0, net: 0, bestWin: 0, worstLoss: 0, streak: 0, bestStreak: 0, last: 0 });
+    if (!m.has(k)) m.set(k, { name: p, flips: 0, wins: 0, losses: 0, wagered: 0, net: 0, bestWin: 0, worstLoss: 0, streak: 0, bestStreak: 0, worstStreak: 0, last: 0 });
     return m.get(k);
   };
   for (const f of S.data.flips) {
-    if (f.c !== cur || f.t < from) continue;
+    if (f.c !== cur || f.t < from || f.t > to) continue;
     const x = get(f.p);
     x.flips++; x.wagered += flipStake(f); x.net += flipNet(f); x.last = Math.max(x.last, f.t);
     if (f.w) { x.wins++; x.bestWin = Math.max(x.bestWin, f.a); x.streak = x.streak > 0 ? x.streak + 1 : 1; x.bestStreak = Math.max(x.bestStreak, x.streak); }
-    else { x.losses++; x.worstLoss = Math.max(x.worstLoss, f.a); x.streak = x.streak < 0 ? x.streak - 1 : -1; }
+    else { x.losses++; x.worstLoss = Math.max(x.worstLoss, f.a); x.streak = x.streak < 0 ? x.streak - 1 : -1; x.worstStreak = Math.max(x.worstStreak, -x.streak); }
   }
   return [...m.values()].sort((a, b) => b.net - a.net || b.flips - a.flips);
+}
+/** Coinflips eines Zeitraums je Währung: [{c, n, net}] mit Geld zuerst */
+function flipTotals(from, to = Infinity, who = null) {
+  return ['$', 'm', 'c'].map((c) => {
+    let n = 0, net = 0;
+    for (const f of S.data.flips) {
+      if (f.c !== c || f.t < from || f.t > to || (who && !same(f.p, who))) continue;
+      n++; net += flipNet(f);
+    }
+    return { c, n, net };
+  }).filter((x) => x.n);
+}
+
+/** "Kilton Sr · Platz #2 · 837 Schaden · 5 Spieler" → {boss, rank, damage, players} */
+function parseBoss(detail) {
+  const parts = String(detail || '').split(' · ');
+  const boss = (parts[0] || '').trim() || 'Unbekannter Boss';
+  const r = /Platz #(\d+)/.exec(detail);
+  const dmg = /([\d.,]+)\s*Schaden/.exec(detail);
+  const pl = /(\d+)\s*Spieler/.exec(detail);
+  return {
+    boss,
+    rank: r ? +r[1] : 0,
+    damage: dmg ? +dmg[1].replace(/[.,]/g, '') : 0,
+    players: pl ? +pl[1] : 0,
+  };
+}
+/** Boss-Loot zu Kämpfen bündeln: gleicher Spieler, gleicher Boss, höchstens 3 Minuten auseinander. */
+function bossFights(from) {
+  const fights = [];
+  const open = new Map();
+  for (const e of S.data.loot) {
+    if (e.k !== 'B' || e.t < from) continue;
+    const b = parseBoss(e.d);
+    const key = e.p.toLowerCase() + '|' + b.boss.toLowerCase();
+    const f = open.get(key);
+    if (f && e.t - f.end <= 3 * 60000) {
+      f.items.push(e.i); f.end = e.t;
+      f.rank = f.rank || b.rank; f.damage = Math.max(f.damage, b.damage); f.players = Math.max(f.players, b.players);
+    } else {
+      const nf = { t: e.t, end: e.t, p: e.p, boss: b.boss, rank: b.rank, damage: b.damage, players: b.players, items: [e.i] };
+      fights.push(nf);
+      open.set(key, nf);
+    }
+  }
+  return fights;
+}
+/** Legendärer Loot hat als Zusatz den Boss-Namen. */
+function legBoss(e) { return (e.d || '').split(' · ')[0].trim(); }
+
+function countBy(list, keyFn) {
+  const m = new Map();
+  for (const x of list) {
+    const k = keyFn(x);
+    if (k == null || k === '') continue;
+    const o = m.get(k.toLowerCase()) || { k, n: 0, sum: 0, last: 0, items: [] };
+    o.n++; o.last = Math.max(o.last, x.t || 0);
+    m.set(k.toLowerCase(), o);
+  }
+  return [...m.values()].sort((a, b) => b.n - a.n || a.k.localeCompare(b.k));
 }
 
 // ============================================================ Tooltip
 
 const tip = document.getElementById('tip');
+/** lines: Strings oder [Farbe, Text] für eine Zeile mit Farbmarke */
 function showTip(ev, value, lines) {
-  tip.replaceChildren(h('b', null, value), ...lines.map((l) => h('div', null, l)));
+  tip.replaceChildren(h('b', null, value), ...lines.filter(Boolean).map((l) => Array.isArray(l)
+    ? h('div', null, h('span', { class: 'sw', style: 'background:' + l[0] }), l[1])
+    : h('div', null, l)));
   tip.style.display = 'block';
   const r = tip.getBoundingClientRect();
-  let x = ev.clientX + 14, y = ev.clientY + 14;
-  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
-  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  let x = ev.clientX + 16, y = ev.clientY + 16;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 16;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 16;
   tip.style.left = Math.max(8, x) + 'px';
   tip.style.top = Math.max(8, y) + 'px';
 }
 function hideTip() { tip.style.display = 'none'; }
+function tipOnFocus(el, value, lines) {
+  el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); showTip({ clientX: r.left + r.width / 2, clientY: r.top }, value, lines); });
+  el.addEventListener('blur', hideTip);
+}
 
 // ============================================================ Diagramme
 
+/** Größe der Achsenschrift in Pixeln – wächst mit der Schriftgröße der Seite */
+function axisPx() { return 0.72 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16); }
 function niceMax(v) {
   if (v <= 0) return 1;
   const p = Math.pow(10, Math.floor(Math.log10(v)));
   for (const f of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (f * p >= v) return f * p;
   return 10 * p;
 }
+/** Diagramm erst zeichnen, wenn der Platz bekannt ist – so füllt es immer die ganze Breite. */
+function later(box, draw) {
+  requestAnimationFrame(() => {
+    if (!box.isConnected) return;
+    box.replaceChildren(draw(Math.max(240, box.clientWidth || 600)));
+  });
+  return box;
+}
 
 /**
- * Säulendiagramm: buckets = [{label, tip, value, n, mana}], eine Farbe; Mana-leer als rote Punkte über der Säule.
+ * Säulen: buckets = [{label, tip, value, n?, mana?, partial?}]. Eine Farbe; leere Minions als rote Punkte darüber.
+ * opts: {color, height, label, fmt(v), unitTip(b) → Zeilen, noAxis}
  */
-function columnChart(buckets, opts) {
+function columnChart(buckets, opts, W) {
   const box = h('div', { class: 'chart' });
-  const W = Math.max(280, opts.width || 640);
   const H = opts.height || 220;
-  const L = 52, R = 8, T = 14, B = 24;
+  const fs = axisPx();
+  const L = opts.noAxis ? 4 : Math.round(fs * 4.5), R = 6, T = 16, B = opts.noAxis ? 4 : Math.round(fs + 13);
   const pw = W - L - R, ph = H - T - B;
-  const max = niceMax(Math.max(...buckets.map((b) => b.value), 0));
+  const fmt = opts.fmt || axisNum;
+  const top = Math.max(...buckets.map((b) => b.value), 0);
+  const max = niceMax(top);
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opts.label });
-  for (let i = 0; i <= 4; i++) {
+  for (let i = 0; i <= (top > 0 ? 4 : 0); i++) {
     const v = max * i / 4;
     const y = T + ph - ph * i / 4;
-    svg.append(s('line', { class: i ? 'gridline' : 'baseline', x1: L, x2: W - R, y1: y, y2: y }));
-    if (!opts.noAxis || i === 4) svg.append(s('text', { class: 'axis', x: L - 8, y: y + 4, 'text-anchor': 'end' }, i ? axisNum(v) : '0'));
+    if (!opts.noAxis || i === 0) svg.append(s('line', { class: i ? 'gridline' : 'baseline', x1: L, x2: W - R, y1: y, y2: y }));
+    if (!opts.noAxis) svg.append(s('text', { class: 'axis', x: L - 8, y: y + 4, 'text-anchor': 'end' }, i ? fmt(v) : '0'));
   }
   const n = buckets.length;
   const slot = pw / n;
-  const bw = Math.max(2, Math.min(24, slot - 2));
-  const every = Math.max(1, Math.ceil(n / Math.max(1, pw / 64)));
+  const bw = Math.max(1.5, Math.min(26, slot - 2));
+  const every = Math.max(1, Math.ceil(n / Math.max(1, pw / (fs * 5.2))));
   buckets.forEach((b, i) => {
     const x = L + i * slot + (slot - bw) / 2;
     const hgt = max ? ph * b.value / max : 0;
@@ -721,33 +1025,116 @@ function columnChart(buckets, opts) {
       const r = Math.min(4, bw / 2, hgt);
       svg.append(s('path', {
         d: `M${x},${T + ph} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${T + ph} Z`,
-        fill: opts.color, opacity: b.partial ? 0.5 : null,
+        fill: b.color || opts.color, opacity: b.partial ? 0.5 : null,
       }));
     }
     if (b.mana) {
-      svg.append(s('circle', { cx: x + bw / 2, cy: Math.max(T + 2, y - 8), r: 4, fill: 'var(--bad)', stroke: '#0b1024', 'stroke-width': 2 }));
+      svg.append(s('circle', { cx: x + bw / 2, cy: Math.max(T - 4, y - 9), r: 4, fill: 'var(--bad)', stroke: 'var(--slab)', 'stroke-width': 2 }));
     }
-    if (!opts.noAxis && i % every === 0) {
+    if (!opts.noAxis && i % every === 0 && b.label) {
       svg.append(s('text', { class: 'axis', x: L + i * slot + slot / 2, y: H - 6, 'text-anchor': 'middle' }, b.label));
     }
-    const hit = s('rect', { x: L + i * slot, y: T, width: slot, height: ph, fill: 'transparent', tabindex: opts.noAxis ? null : 0 });
-    const lines = [b.tip, b.n + (b.n === 1 ? ' Meldung' : ' Meldungen')];
-    if (b.mana) lines.push(b.mana > 1 ? b.mana + '× Minions ohne Mana' : 'Minions ohne Mana');
-    if (b.partial) lines.push('läuft noch');
-    hit.addEventListener('pointermove', (ev) => showTip(ev, money(b.value), lines));
+    const hit = s('rect', { x: L + i * slot, y: T - 12, width: slot, height: ph + 12, fill: 'transparent', tabindex: opts.noAxis ? null : 0 });
+    const value = (opts.valueText || money)(b.value);
+    const lines = opts.unitTip ? opts.unitTip(b) : [b.tip];
+    hit.addEventListener('pointermove', (ev) => showTip(ev, value, lines));
     hit.addEventListener('pointerleave', hideTip);
-    hit.addEventListener('focus', (ev) => { const r = hit.getBoundingClientRect(); showTip({ clientX: r.left + r.width / 2, clientY: r.top }, money(b.value), lines); });
-    hit.addEventListener('blur', hideTip);
+    tipOnFocus(hit, value, lines);
     svg.append(hit);
   });
   box.append(svg);
   return box;
 }
 
-/** Linie der Coinflip-Bilanz Flip für Flip; über null grün, darunter rot hinterlegt; Fadenkreuz mit Tooltip. */
-function curveChart(flips, cur, width) {
+/**
+ * Linien über die Zeit, eine je Spieler (Stufen: Wert gilt bis zur nächsten Änderung).
+ * series = [{name, color, pts: [{t, v}]}] (pts nach Zeit, Startwert 0 bei from).
+ */
+function lineChart(series, opts, W) {
   const box = h('div', { class: 'chart' });
-  const W = Math.max(280, width), H = 200, L = 58, R = 10, T = 12, B = 22;
+  const labels = series.length <= 4;
+  const H = opts.height || 240;
+  const fs = axisPx();
+  const L = Math.round(fs * 5.4), R = labels ? Math.min(fs * 13, Math.max(fs * 6.5, W * 0.16)) : 12, T = 12, B = Math.round(fs + 13);
+  const pw = W - L - R, ph = H - T - B;
+  const from = opts.from, to = opts.to;
+  let min = 0, max = 0;
+  for (const se of series) for (const p of se.pts) { min = Math.min(min, p.v); max = Math.max(max, p.v); }
+  if (max - min < 1e-9) { max += 1; min -= 1; }
+  const padV = (max - min) * 0.08;
+  max += padV; min -= padV;
+  const X = (t) => L + pw * (t - from) / Math.max(1, to - from);
+  const Y = (v) => T + ph * (max - v) / (max - min);
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opts.label });
+  const fmt = opts.fmt;
+  // Achsen: 0 betont, dazu oben/unten
+  const ticks = [0, max - padV, min + padV].filter((v, i, a) => a.findIndex((w) => Math.abs(w - v) < (max - min) * 0.12) === i);
+  for (const v of ticks) {
+    const y = Y(v);
+    svg.append(s('line', { class: v === 0 ? 'baseline' : 'gridline', x1: L, x2: L + pw, y1: y, y2: y }));
+    svg.append(s('text', { class: 'axis', x: L - 8, y: y + 4, 'text-anchor': 'end' }, (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v))));
+  }
+  // Zeitachse
+  const span = to - from;
+  const step = span <= 2 * DAY ? 6 * HOUR : span <= 10 * DAY ? DAY : span <= 62 * DAY ? 7 * DAY : 30 * DAY;
+  let t0 = span <= 2 * DAY ? Math.ceil(from / (6 * HOUR)) * 6 * HOUR : dayStart(from) + DAY;
+  const maxLabels = Math.max(2, Math.floor(pw / (fs * 6.2)));
+  const all = [];
+  for (let t = t0; t < to; t += step) all.push(t);
+  const every = Math.max(1, Math.ceil(all.length / maxLabels));
+  all.forEach((t, i) => {
+    if (i % every) return;
+    svg.append(s('text', { class: 'axis', x: X(t), y: H - 6, 'text-anchor': 'middle' }, span <= 2 * DAY ? clock(t) : dateShort(t)));
+  });
+  // Linien
+  const ends = [];
+  for (const se of series) {
+    let d = 'M' + X(from).toFixed(1) + ',' + Y(0).toFixed(1);
+    let last = 0;
+    for (const p of se.pts) {
+      d += ' H' + X(p.t).toFixed(1) + ' V' + Y(p.v).toFixed(1);
+      last = p.v;
+    }
+    d += ' H' + X(to).toFixed(1);
+    svg.append(s('path', { d, fill: 'none', stroke: se.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    svg.append(s('circle', { cx: X(to), cy: Y(last), r: 4, fill: se.color, stroke: 'var(--slab)', 'stroke-width': 2 }));
+    ends.push({ se, y: Y(last), v: last });
+  }
+  // Namen direkt am Linienende (nicht überlappend)
+  if (labels) {
+    ends.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < fs * 1.4) ends[i].y = ends[i - 1].y + fs * 1.4;
+    for (const e of ends) {
+      const name = e.se.name.length > 14 ? e.se.name.slice(0, 13) + '…' : e.se.name;
+      svg.append(s('text', { class: 'lbl', x: X(to) + 9, y: e.y + fs * 0.38 }, name));
+    }
+  }
+  const cross = s('line', { y1: T, y2: T + ph, stroke: 'var(--text-3)', 'stroke-width': 1, visibility: 'hidden' });
+  svg.append(cross);
+  const hit = s('rect', { x: L, y: T, width: pw, height: ph, fill: 'transparent' });
+  hit.addEventListener('pointermove', (ev) => {
+    const r = svg.getBoundingClientRect();
+    const px = (ev.clientX - r.left) * W / r.width;
+    const t = from + (Math.max(L, Math.min(L + pw, px)) - L) / pw * (to - from);
+    cross.setAttribute('x1', X(t)); cross.setAttribute('x2', X(t)); cross.setAttribute('visibility', 'visible');
+    const rows = series.map((se) => {
+      let v = 0;
+      for (const p of se.pts) { if (p.t <= t) v = p.v; else break; }
+      return { se, v };
+    }).sort((a, b) => b.v - a.v);
+    showTip(ev, (span <= 2 * DAY ? '' : dateShort(t) + ' ') + clock(t), rows.map((x) => [x.se.color, x.se.name + ': ' + opts.valueText(x.v)]));
+  });
+  hit.addEventListener('pointerleave', () => { hideTip(); cross.setAttribute('visibility', 'hidden'); });
+  svg.append(hit);
+  box.append(svg);
+  return box;
+}
+
+/** Linie der Coinflip-Bilanz Flip für Flip; über null grün, darunter rot hinterlegt; Fadenkreuz mit Tooltip. */
+function curveChart(flips, cur, color, W) {
+  const box = h('div', { class: 'chart' });
+  const fs = axisPx();
+  const H = 200, L = Math.round(fs * 5.4), R = 10, T = 12, B = Math.round(fs + 11);
   const pw = W - L - R, ph = H - T - B;
   const cum = [0];
   for (const f of flips) cum.push(cum[cum.length - 1] + flipNet(f));
@@ -757,44 +1144,330 @@ function curveChart(flips, cur, width) {
   const X = (i) => L + pw * i / Math.max(1, cum.length - 1);
   const Y = (v) => T + ph * (max - v) / span;
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Bilanz Flip für Flip' });
-  const fmt = (v) => cur === 'c' ? cubitNum(v) : compact(v);
   for (const v of [0, max, min]) {
     const y = Y(v);
     svg.append(s('line', { class: v === 0 ? 'baseline' : 'gridline', x1: L, x2: W - R, y1: y, y2: y }));
     if (v !== 0 && Math.abs(y - Y(0)) < 14) continue;
-    svg.append(s('text', { class: 'axis', x: L - 8, y: y + 4, 'text-anchor': 'end' }, (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v))));
+    svg.append(s('text', { class: 'axis', x: L - 8, y: y + 4, 'text-anchor': 'end' }, (v > 0 ? '+' : v < 0 ? '−' : '') + amountShort(Math.abs(v), cur)));
   }
+  const n = cum.length - 1;
+  svg.append(s('text', { class: 'axis', x: L, y: H - 4 }, 'Flip 1'));
+  svg.append(s('text', { class: 'axis', x: W - R, y: H - 4, 'text-anchor': 'end' }, 'Flip ' + n));
   const zero = Y(0);
   const path = cum.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ');
-  const clipUp = 'cu' + Math.random().toString(36).slice(2);
-  const clipDn = 'cd' + Math.random().toString(36).slice(2);
+  const id = Math.random().toString(36).slice(2);
   svg.append(s('defs', null,
-    s('clipPath', { id: clipUp }, s('rect', { x: L, y: T, width: pw, height: Math.max(0, zero - T) })),
-    s('clipPath', { id: clipDn }, s('rect', { x: L, y: zero, width: pw, height: Math.max(0, T + ph - zero) }))));
-  const area = path + ` L${X(cum.length - 1)},${zero} L${X(0)},${zero} Z`;
-  svg.append(s('path', { d: area, fill: 'var(--good)', opacity: 0.14, 'clip-path': `url(#${clipUp})` }));
-  svg.append(s('path', { d: area, fill: 'var(--bad)', opacity: 0.14, 'clip-path': `url(#${clipDn})` }));
-  svg.append(s('path', { d: path, fill: 'none', stroke: 'var(--flip)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
-  const lastI = cum.length - 1;
-  svg.append(s('circle', { cx: X(lastI), cy: Y(cum[lastI]), r: 4, fill: 'var(--flip)', stroke: '#121a36', 'stroke-width': 2 }));
-  const cross = s('line', { x1: 0, x2: 0, y1: T, y2: T + ph, stroke: 'var(--ink-3)', 'stroke-width': 1, visibility: 'hidden' });
-  const dot = s('circle', { r: 4, fill: 'var(--flip)', stroke: '#121a36', 'stroke-width': 2, visibility: 'hidden' });
+    s('clipPath', { id: 'u' + id }, s('rect', { x: L, y: T, width: pw, height: Math.max(0, zero - T) })),
+    s('clipPath', { id: 'd' + id }, s('rect', { x: L, y: zero, width: pw, height: Math.max(0, T + ph - zero) }))));
+  const area = path + ` L${X(n)},${zero} L${X(0)},${zero} Z`;
+  svg.append(s('path', { d: area, fill: 'var(--good)', opacity: 0.14, 'clip-path': `url(#u${id})` }));
+  svg.append(s('path', { d: area, fill: 'var(--bad)', opacity: 0.14, 'clip-path': `url(#d${id})` }));
+  svg.append(s('path', { d: path, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  svg.append(s('circle', { cx: X(n), cy: Y(cum[n]), r: 4, fill: color, stroke: 'var(--slab)', 'stroke-width': 2 }));
+  const cross = s('line', { x1: 0, x2: 0, y1: T, y2: T + ph, stroke: 'var(--text-3)', 'stroke-width': 1, visibility: 'hidden' });
+  const dot = s('circle', { r: 4, fill: color, stroke: 'var(--slab)', 'stroke-width': 2, visibility: 'hidden' });
   svg.append(cross, dot);
   const hit = s('rect', { x: L, y: T, width: pw, height: ph, fill: 'transparent' });
   hit.addEventListener('pointermove', (ev) => {
     const r = svg.getBoundingClientRect();
     const px = (ev.clientX - r.left) * W / r.width;
-    const i = Math.max(1, Math.min(lastI, Math.round((px - L) / pw * lastI)));
+    const i = Math.max(1, Math.min(n, Math.round((px - L) / pw * n)));
     const f = flips[i - 1];
     cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
     dot.setAttribute('cx', X(i)); dot.setAttribute('cy', Y(cum[i])); dot.setAttribute('visibility', 'visible');
-    const res = (f.w ? 'gewonnen ' : 'verloren ') + amount(f.a, cur);
-    showTip(ev, 'Bilanz ' + (cum[i] >= 0 ? '+' : '−') + amount(Math.abs(cum[i]), cur), ['Flip ' + i + ' · ' + dateShort(f.t) + ' ' + clock(f.t), res]);
+    showTip(ev, 'Bilanz ' + signedText(cum[i], cur), ['Flip ' + i + ' am ' + dateShort(f.t) + ' um ' + clock(f.t), (f.w ? 'gewonnen ' : 'verloren ') + amount(f.a, cur)]);
   });
   hit.addEventListener('pointerleave', () => { hideTip(); cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); });
   svg.append(hit);
   box.append(svg);
   return box;
+}
+
+/** Rangliste mit Balken. items = [{name, value, text, sub?, color?}] */
+function rankList(items, opts = {}) {
+  const max = Math.max(...items.map((x) => x.value), 0) || 1;
+  return h('ol', { class: 'rank' }, items.map((x) => h('li', { style: x.color ? '--c:' + x.color : null },
+    h('span', { class: 'n' }, x.dot ? h('span', { class: 'pdot', style: '--c:' + x.dot }) : null, x.name, x.sub ? h('small', null, x.sub) : null),
+    h('span', { class: 'v' }, x.text),
+    h('span', { class: 'track', 'aria-hidden': 'true', style: opts.color ? '--c:' + opts.color : null }, h('span', { style: 'width:' + (x.value / max * 100).toFixed(1) + '%' })))));
+}
+
+// ============================================================ Bausteine
+
+function chips(options, current, onPick, accent, label) {
+  const box = h('div', { class: 'chips', role: 'group', 'aria-label': label || null, style: accent ? '--accent:' + accent : null });
+  for (const [v, l] of options) {
+    box.append(h('button', { class: 'chip', type: 'button', 'aria-pressed': String(v === current), onclick: () => onPick(v) }, l));
+  }
+  return box;
+}
+function head(name, size) {
+  const px = size === 'sm' ? 18 : size === 'lg' ? 44 : 30;
+  const cls = 'head' + (size ? ' ' + size : '');
+  const el = h('span', { class: cls, 'aria-hidden': 'true' }, name.slice(0, 1).toUpperCase());
+  if (/^[A-Za-z0-9_]{3,16}$/.test(name)) {
+    const img = h('img', { class: cls, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', width: px, height: px,
+      src: 'https://mc-heads.net/avatar/' + encodeURIComponent(name) + '/' + (px * 2) });
+    img.addEventListener('error', () => img.replaceWith(el));
+    return img;
+  }
+  return el;
+}
+function stat(label, value, sub, sym, color) {
+  const text = typeof value === 'string' ? value : (value && value.textContent) || '';
+  return h('div', { class: 'stat' },
+    h('div', { class: 'k', style: color ? '--c:' + color : null }, sym ? h('span', { class: 'g', 'aria-hidden': 'true' }, sym) : null, label),
+    h('div', { class: 'v' + (text.length > 11 ? ' sm' : ''), title: text.length > 11 ? text : null }, value),
+    sub ? h('div', { class: 's' }, sub) : null);
+}
+function slab(title, opts, ...kids) {
+  opts = opts || {};
+  return h('section', { class: 'slab px' + (opts.accent ? ' accent' : '') + (opts.cls ? ' ' + opts.cls : ''), style: opts.accent ? '--accent:' + opts.accent : null },
+    title ? h('h2', null, title, opts.hint ? h('span', { class: 'hint' }, opts.hint) : null) : null, ...kids);
+}
+function rec(t, accent, v, sub) {
+  return h('div', { class: 'record', style: '--accent:' + accent }, h('div', { class: 't' }, t), h('div', { class: 'v' }, v || '–'), sub ? h('div', { class: 's' }, sub) : null);
+}
+function timeCell(t, dayKnown) {
+  const dated = !dayKnown && dayStart(t) !== dayStart(Date.now());
+  return h('span', { class: 'time' }, clock(t), dated ? h('small', null, dateShort(t)) : null);
+}
+function empty(text) { return h('p', { class: 'empty' }, text); }
+function selectRow(sel, onToggle) {
+  return { class: 'click' + (sel ? ' sel' : ''), tabindex: 0, 'aria-expanded': String(!!sel), onclick: onToggle, onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onToggle(); } } };
+}
+const rangeChips = (key, accent) => chips(RANGES, S[key], (v) => { S[key] = v; render(); }, accent, 'Zeitraum');
+
+function flipList(flips, cur) {
+  return h('ul', { class: 'list' }, flips.map((f) => {
+    const c = cur || f.c;
+    return h('li', null,
+      timeCell(f.t, false),
+      h('span', { class: 'main' }, h('b', null, (f.w ? '✔\ufe0e gewonnen ' : '✖\ufe0e verloren ') + amount(f.a, c)), h('span', null, f.p)),
+      h('span', { class: 'amt' }, signedEl(flipNet(f), c, 'b')));
+  }));
+}
+
+function lootList(entries, withDay) {
+  const ul = h('ul', { class: 'list' });
+  for (const e of entries) {
+    const k = KIND[e.k];
+    const sub = [e.p, e.d].filter(Boolean).join(' · ');
+    const amt = e.a > 0 && (e.c === '$' || e.c === 'c' || e.c === 'm')
+      ? h('span', { style: e.c === 'c' ? 'color:var(--cubit)' : e.c === 'm' ? 'color:var(--mana-hi)' : null }, '+' + amount(e.a, e.c))
+      : h('span', { class: 'small muted lbl' }, k.label);
+    ul.append(h('li', { class: e.k === 'L' ? 'leg' : null },
+      timeCell(e.t, withDay),
+      h('span', { class: 'main' }, h('b', null, h('span', { class: 'kind', style: 'color:' + k.color, title: k.label, 'aria-label': k.label }, k.sym), e.i), h('span', null, sub)),
+      h('span', { class: 'amt' }, amt)));
+  }
+  return ul;
+}
+
+function deathList(list, withDay) {
+  return h('ul', { class: 'list' }, list.map((d) => h('li', null,
+    timeCell(d.t, withDay),
+    h('span', { class: 'main' }, h('b', null, h('span', { class: 'kind', style: 'color:var(--death)', 'aria-hidden': 'true' }, '✝︎'), d.c), h('span', null, d.p)),
+    h('span', { class: 'amt' }, head(d.p, 'sm')))));
+}
+
+/** Gruppiert nach Kalendertag: [[Tagesbeginn, Einträge…]] */
+function byDay(list) {
+  const out = [];
+  for (const e of list) {
+    const d = dayStart(e.t);
+    if (!out.length || out[out.length - 1][0] !== d) out.push([d, []]);
+    out[out.length - 1][1].push(e);
+  }
+  return out;
+}
+
+/** Wochentag × Stunde: Ø Einnahmen je Stunde (Gold, hell = viel). */
+function heatmap(from) {
+  const sum = Array.from({ length: 7 }, () => new Array(24).fill(0));
+  const min = Array.from({ length: 7 }, () => new Array(24).fill(0));
+  for (const e of S.data.income) {
+    if (e.t < from) continue;
+    const d = new Date(e.t);
+    const w = weekday(e.t), hr = d.getHours();
+    sum[w][hr] += e.a; min[w][hr] += e.m;
+  }
+  let max = 0, low = Infinity;
+  const rate = sum.map((row, w) => row.map((v, hr) => { const r = min[w][hr] >= 10 ? v * 60 / min[w][hr] : -1; if (r >= 0) { max = Math.max(max, r); low = Math.min(low, r); } return r; }));
+  const spread = Math.max(1, max - low);
+  const grid = h('div', { class: 'heat', role: 'table', 'aria-label': 'Durchschnittliche Einnahmen pro Stunde je Wochentag und Uhrzeit' });
+  grid.append(h('span'));
+  for (let hr = 0; hr < 24; hr++) grid.append(h('span', { class: 'h' }, hr % 3 === 0 ? String(hr) : ''));
+  for (let w = 0; w < 7; w++) {
+    grid.append(h('span', { class: 'd' }, WEEKDAYS[w]));
+    for (let hr = 0; hr < 24; hr++) {
+      const r = rate[w][hr];
+      const a = r >= 0 && max > 0 ? 0.1 + 0.9 * ((r - low) / spread) : 0;
+      const cell = h('span', { class: 'c', tabindex: r >= 0 ? 0 : null, style: a ? 'background:rgba(255,207,74,' + a.toFixed(3) + ')' : null });
+      const title = WEEKDAYS[w] + ', ' + pad(hr) + ':00–' + pad((hr + 1) % 24) + ':00';
+      const val = r >= 0 ? money(r) + ' pro Stunde' : 'keine Daten';
+      cell.addEventListener('pointermove', (ev) => showTip(ev, val, [title, r >= 0 ? 'Durchschnitt' : null]));
+      cell.addEventListener('pointerleave', hideTip);
+      tipOnFocus(cell, val, [title]);
+      grid.append(cell);
+    }
+  }
+  return h('div', null, grid, h('div', { class: 'ramp' }, max > 0 ? money(low) : 'wenig', h('span'), max > 0 ? money(max) + ' pro Stunde' : 'viel'));
+}
+
+/** Zähler je Uhrzeit (0–23) als kleine Säulen */
+function hourBuckets(times, color) {
+  const n = new Array(24).fill(0);
+  for (const t of times) n[new Date(t).getHours()]++;
+  return n.map((v, i) => ({ value: v, label: pad(i), tip: pad(i) + ':00–' + pad((i + 1) % 24) + ':00', color }));
+}
+
+function csvDownload(name, rows) {
+  const esc = (v) => { const t = String(v == null ? '' : v); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const text = '﻿' + rows.map((r) => r.map(esc).join(';')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const a = h('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// ============================================================ Seiten
+
+const TABS = [
+  ['overview', 'Übersicht', '◆', 'var(--mana)'],
+  ['income', 'Einnahmen', '$', 'var(--gold)'],
+  ['team', 'Team', '♟︎', 'var(--p1)'],
+  ['bosses', 'Bosse', '☠︎', 'var(--boss)'],
+  ['drops', 'Drops', '★', 'var(--drop)'],
+  ['market', 'Markt', '⇄', 'var(--sale)'],
+  ['flips', 'Coinflips', '◎', 'var(--cubit)'],
+  ['deaths', 'Tode', '✝︎', 'var(--death)'],
+  ['loot', 'Loot Log', '≡', 'var(--text-2)'],
+];
+const VIEWS = {};
+
+function go(tab) {
+  S.tab = tab;
+  store.set('mm-tab', tab);
+  render();
+  const view = document.getElementById('view');
+  if (view.getBoundingClientRect().top < 0) scrollTo({ top: 0 });
+}
+function renderNav() {
+  document.getElementById('nav').replaceChildren(...TABS.map(([id, label, g, color]) => h('button', {
+    type: 'button', 'aria-current': S.tab === id ? 'page' : null, style: '--c:' + color, onclick: () => go(id),
+  }, h('span', { class: 'g', 'aria-hidden': 'true' }, g), label)));
+  const cur = document.querySelector('.nav [aria-current="page"]');
+  if (cur && innerWidth < 1100) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+let renderedWidth = 0;
+function render() {
+  renderNav();
+  if (!S.data) return;
+  const view = document.getElementById('view');
+  hideTip();
+  const fn = VIEWS[S.tab] || VIEWS.overview;
+  const frag = h('div', { class: 'stack' });
+  view.replaceChildren(frag);
+  renderedWidth = view.clientWidth;
+  fn(frag);
+}
+
+// ------------------------------------------------------------ Übersicht
+
+VIEWS.overview = function (view) {
+  const now = Date.now();
+  const last = incomeWindow(now - HOUR, now);
+  const prev = incomeWindow(now - 2 * HOUR, now - HOUR);
+  const today = incomeWindow(dayStart(now) - 1, now);
+  const d24 = incomeWindow(now - DAY, now);
+  const d7 = incomeWindow(now - 7 * DAY, now);
+  const d30 = incomeWindow(now - 30 * DAY, now);
+  const lastT = S.data.income.length ? S.data.income[S.data.income.length - 1].t : 0;
+  const trend = last.rate > 0 && prev.rate > 0 ? Math.round((last.rate - prev.rate) / prev.rate * 100) : null;
+
+  const chartBox = h('div');
+  const bench = h('section', { class: 'slab px accent bench' },
+    h('div', { class: 'bench-head' },
+      h('div', { class: 'what' }, 'Infinity Chests in der letzten Stunde'),
+      h('div', { class: 'big' }, last.rate >= 0 ? [h('span', { class: 'glint' }, compact(last.rate)), h('small', null, '$ / h')] : '–'),
+      trend === null ? null : h('div', { class: 'trend' }, h('b', { class: trend >= 0 ? 'pos' : 'neg' }, (trend > 0 ? '▲ +' : trend < 0 ? '▼ −' : '± ') + Math.abs(trend) + ' %'), ' zur Stunde davor'),
+      h('div', { class: 'side' },
+        h('div', null, h('b', null, money(today.sum)), 'heute'),
+        h('div', null, h('b', null, money(d24.sum)), 'letzte 24 h'),
+        h('div', null, h('b', null, money(d7.sum)), '7 Tage'),
+        h('div', null, h('b', null, money(d30.sum)), '30 Tage')),
+      last.rate < 0 ? h('div', { class: 'warn' }, lastT ? 'Seit ' + ago(now - lastT).replace('vor ', '') + ' keine Einnahmen-Meldung. Ist der AFK-Account noch online?' : 'Noch keine Einnahmen erfasst.') : null),
+    h('div', { class: 'bench-chart' }, chartBox,
+      h('div', { class: 'legend' }, h('span', null, 'Einnahmen pro Stunde, letzte 24 h'),
+        S.data.mana.length ? h('span', null, h('i', { class: 'dotm', style: 'background:var(--bad)' }), 'Minion ohne Mana' + (manaIn(dayStart(now) - 1, now) ? ', heute ' + manaIn(dayStart(now) - 1, now) + '×' : '')) : null)));
+  view.append(bench);
+  later(chartBox, (w) => columnChart(incomeBuckets('24h'), { color: 'var(--gold)', height: Math.round(Math.min(260, Math.max(150, w * 0.26))), label: 'Einnahmen der letzten 24 Stunden pro Stunde', unitTip: incomeTip }, w));
+
+  // Team heute
+  const from = dayStart(now);
+  const st = teamStats(from);
+  const sum = (k) => st.reduce((a, x) => a + x[k], 0);
+  const ft = flipTotals(from);
+  const fN = ft.reduce((a, x) => a + x.n, 0);
+  const cub = sum('cub');
+  view.append(slab('Team heute', { accent: 'var(--p1)' }, h('div', { class: 'stats' },
+    stat('Boss-Loot', nf0.format(sum('B')), null, KIND.B.sym, KIND.B.color),
+    stat('Legendär', nf0.format(sum('L')), null, KIND.L.sym, KIND.L.color),
+    stat('Seltene Drops', nf0.format(sum('D')), null, KIND.D.sym, KIND.D.color),
+    stat('Verkäufe', money(sum('money')), [plural(sum('A'), 'Verkauf', 'Verkäufe'), cub ? ', +' + cubits(cub) : ''].join(''), KIND.A.sym, KIND.A.color),
+    stat('Verlosungen', nf0.format(sum('G')), null, KIND.G.sym, KIND.G.color),
+    stat('Tode', nf0.format(sum('deaths')), null, '✝︎', 'var(--death)'),
+    stat('Coinflips', ft.length ? signedEl(ft[0].net, ft[0].c) : '–',
+      !fN ? 'noch keine' : [h('div', null, plural(fN, 'Flip', 'Flips')), ...ft.slice(1).map((x) => h('div', null, signedEl(x.net, x.c)))], '◎', 'var(--cubit)'))));
+
+  // Spieler
+  const cards = S.data.players.map((p) => {
+    const x = st.find((y) => same(y.name, p)) || { B: 0, L: 0, D: 0, A: 0, G: 0, deaths: 0, finds: 0 };
+    const fl = flipTotals(from, Infinity, p);
+    const seen = lastSeen(p);
+    return h('button', { class: 'pcard px', type: 'button', style: '--c:' + pColor(p), onclick: () => { S.teamSel = p; S.teamRange = 'today'; go('team'); } },
+      h('div', { class: 'top' }, head(p, 'lg'), h('div', { style: 'min-width:0' }, h('div', { class: 'name' }, p), h('div', { class: 'seen' }, seen ? 'aktiv ' + ago(now - seen) : 'noch nichts erfasst'))),
+      h('div', { class: 'facts' },
+        x.finds ? null : h('span', { class: 'muted' }, 'heute noch keine Funde'),
+        x.B ? h('span', { style: '--c2:' + KIND.B.color }, h('span', { class: 'g' }, KIND.B.sym), x.B + ' Boss') : null,
+        x.L ? h('span', { style: '--c2:' + KIND.L.color }, h('span', { class: 'g' }, KIND.L.sym), x.L + ' legendär') : null,
+        x.D ? h('span', { style: '--c2:' + KIND.D.color }, h('span', { class: 'g' }, KIND.D.sym), plural(x.D, 'Drop', 'Drops')) : null,
+        x.A ? h('span', { style: '--c2:' + KIND.A.color }, h('span', { class: 'g' }, KIND.A.sym), plural(x.A, 'Verkauf', 'Verkäufe')) : null,
+        x.deaths ? h('span', { style: '--c2:var(--death)' }, h('span', { class: 'g' }, '✝︎'), plural(x.deaths, 'Tod', 'Tode')) : null,
+        fl.map((f) => h('span', null, h('span', { class: 'g' }, '◎'), signedEl(f.net, f.c)))));
+  });
+  view.append(slab('Spieler', { hint: 'heute · antippen für Details' }, cards.length ? h('div', { class: 'players' }, cards) : empty('Noch keine Spieler erfasst.')));
+
+  // Neueste Funde, Legendäres, Coinflips, Ausfälle
+  const recent = S.data.loot.slice(-8).reverse();
+  const legs = S.data.loot.filter((e) => e.k === 'L').slice(-6).reverse();
+  const flips = S.data.flips.slice(-6).reverse();
+  const outs = S.data.outages.slice(-6).reverse();
+  view.append(h('div', { class: 'cols' },
+    slab('Neueste Funde', { accent: 'var(--sale)' }, recent.length ? lootList(recent, false) : empty('Noch nichts erfasst.')),
+    slab('Legendärer Loot', { accent: 'var(--legend)' }, legs.length ? lootList(legs, false) : empty('Noch kein legendärer Fund.')),
+    slab('Letzte Coinflips', { accent: 'var(--cubit)' }, flips.length ? flipList(flips) : empty('Noch keine Coinflips.')),
+    slab('Minions ohne Mana', { accent: 'var(--bad)' }, outs.length ? outageList(outs) : empty('Noch kein Ausfall erfasst – gut so.'))));
+};
+
+function outageList(outs) {
+  const now = Date.now();
+  return h('ul', { class: 'list' }, outs.map((o) => h('li', null,
+    timeCell(o.s, false),
+    h('span', { class: 'main' }, h('b', null, o.e - o.s >= 60000 ? 'etwa ' + durationText(o.e - o.s) + ' leer' : 'Minion ohne Mana'),
+      h('span', null, plural(o.n, 'Meldung', 'Meldungen') + (now - o.e < OUTAGE_GAP ? ', läuft vielleicht noch' : ', bis ' + clock(o.e)))),
+    h('span', { class: 'amt' }, h('span', { class: 'pdot', style: '--c:var(--bad)' })))));
+}
+
+function incomeTip(b) {
+  const lines = [b.tip, plural(b.n, 'Meldung', 'Meldungen')];
+  if (b.mana) lines.push(b.mana > 1 ? b.mana + '× Minions ohne Mana' : 'Minions ohne Mana');
+  if (b.partial) lines.push('läuft noch');
+  return lines;
 }
 
 function incomeBuckets(range) {
@@ -808,7 +1481,7 @@ function incomeBuckets(range) {
   } else if (range === '7d') {
     const h0 = new Date(now); h0.setMinutes(0, 0, 0); h0.setHours(Math.floor(h0.getHours() / 4) * 4);
     size = 4 * HOUR; count = 42; start = h0.getTime() - 41 * size;
-    label = (t) => new Date(t).getHours() === 0 ? dateShort(t) : '';
+    label = (t) => new Date(t).getHours() === 0 ? WEEKDAYS[weekday(t)] + ' ' + dateShort(t) : '';
     tipFmt = (t) => dayName(t) + ', ' + clock(t) + '–' + clock(t + size);
   } else {
     const first = S.data.income.length ? S.data.income[0].t : now;
@@ -826,7 +1499,6 @@ function incomeBuckets(range) {
   }
   const idx = (t) => Math.floor((t - start) / size);
   for (const e of S.data.income) { const i = idx(e.t); if (i >= 0 && i < count) { buckets[i].value += e.a; buckets[i].n++; } }
-  // je Abschnitt: wie viele Ausfälle ihn berühren (nicht jede einzelne Meldung)
   for (const o of S.data.outages) {
     const a = Math.max(0, idx(o.s));
     const z = Math.min(count - 1, idx(o.e));
@@ -835,357 +1507,458 @@ function incomeBuckets(range) {
   return buckets;
 }
 
-// ============================================================ Bausteine
+// ------------------------------------------------------------ Einnahmen
 
-function chips(options, current, onPick, accent) {
-  const box = h('div', { class: 'chips', role: 'group', style: accent ? '--accent:' + accent : null });
-  for (const [v, l] of options) {
-    box.append(h('button', { class: 'chip', type: 'button', 'aria-pressed': String(v === current), onclick: () => onPick(v) }, l));
-  }
-  return box;
-}
-function head(name, small) {
-  const el = h('span', { class: 'head' + (small ? ' sm' : ''), 'aria-hidden': 'true' }, name.slice(0, 1).toUpperCase());
-  if (/^[A-Za-z0-9_]{3,16}$/.test(name)) {
-    const img = h('img', { class: 'head' + (small ? ' sm' : ''), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer',
-      src: 'https://mc-heads.net/avatar/' + encodeURIComponent(name) + '/' + (small ? 18 : 28) });
-    img.addEventListener('error', () => img.replaceWith(el));
-    return img;
-  }
-  return el;
-}
-function tile(label, value, sub, sym, symColor) {
-  return h('div', { class: 'tile' },
-    h('div', { class: 'label' }, sym ? h('span', { class: 'sym', style: 'color:' + symColor, 'aria-hidden': 'true' }, sym) : null, label),
-    h('div', { class: 'value' + (String(typeof value === 'string' ? value : (value && value.textContent) || '').length > 9 ? ' long' : '') }, value),
-    sub ? h('div', { class: 'sub' }, sub) : null);
-}
-function viewWidth(el) { return Math.min(1008, (el && el.clientWidth) || document.getElementById('view').clientWidth || 640); }
-
-// ============================================================ Seiten
-
-const TABS = [
-  ['overview', 'Übersicht', 'var(--mana)'],
-  ['income', 'Einnahmen', 'var(--gold)'],
-  ['team', 'Team', 'var(--team)'],
-  ['flips', 'Coinflips', 'var(--flip)'],
-  ['loot', 'Loot Log', 'var(--loot)'],
-];
-
-function renderTabs() {
-  const nav = document.getElementById('tabs');
-  nav.replaceChildren(...TABS.map(([id, label, color]) => h('button', {
-    class: 'tab', role: 'tab', type: 'button', 'aria-selected': String(S.tab === id), style: '--accent:' + color,
-    onclick: () => { S.tab = id; store.set('mm-tab', id); render(); },
-  }, label)));
-}
-
-function render() {
-  renderTabs();
-  if (!S.data) return;
-  const view = document.getElementById('view');
-  view.replaceChildren();
-  hideTip();
-  const fn = { overview: renderOverview, income: renderIncome, team: renderTeam, flips: renderFlips, loot: renderLoot }[S.tab] || renderOverview;
-  fn(view);
-}
-
-function renderOverview(view) {
-  const now = Date.now();
-  const last = incomeWindow(now - HOUR, now);
-  const prev = incomeWindow(now - 2 * HOUR, now - HOUR);
-  const today = incomeWindow(dayStart(now) - 1, now);
-  const d24 = incomeWindow(now - DAY, now);
-  const d7 = incomeWindow(now - 7 * DAY, now);
-  const lastT = S.data.income.length ? S.data.income[S.data.income.length - 1].t : 0;
-
-  const hero = h('section', { class: 'panel accent', style: '--accent:var(--gold)' });
-  const trend = last.rate > 0 && prev.rate > 0 ? Math.round((last.rate - prev.rate) / prev.rate * 100) : null;
-  hero.append(h('div', { class: 'hero' },
-    h('div', { class: 'what' }, 'Infinity Chests, letzte Stunde'),
-    h('div', { class: 'big' }, last.rate >= 0 ? [compact(last.rate), h('small', null, '$ / h')] : '–'),
-    h('div', { class: 'side' },
-      trend === null ? null : h('div', null, h('b', { class: trend >= 0 ? 'pos' : 'neg' }, (trend > 0 ? '▲ +' : trend < 0 ? '▼ −' : '± ') + Math.abs(trend) + ' %'), 'zur Stunde davor'),
-      h('div', null, h('b', null, money(today.sum)), 'heute'),
-      h('div', null, h('b', null, money(d24.sum)), 'letzte 24 h'),
-      h('div', null, h('b', null, money(d7.sum)), '7 Tage'))));
-  if (last.rate < 0) {
-    hero.append(h('div', { class: 'warn' }, lastT ? 'Seit ' + ago(now - lastT).replace('vor ', '') + ' keine Einnahmen-Meldung – ist der AFK-Account noch online?' : 'Noch keine Einnahmen erfasst.'));
-  }
-  const chartBox = h('div', { style: 'margin-top:14px' });
-  hero.append(chartBox);
-  view.append(hero);
-  chartBox.append(columnChart(incomeBuckets('24h'), { color: 'var(--gold)', height: 120, width: viewWidth(chartBox), label: 'Einnahmen der letzten 24 Stunden pro Stunde' }));
-  const manaToday = manaIn(dayStart(now) - 1, now);
-  chartBox.append(h('div', { class: 'legend-line' },
-    h('span', null, 'Pro Stunde, letzte 24 h'),
-    S.data.mana.length ? h('span', null, h('i', { style: 'background:var(--bad)' }), 'Minion ohne Mana' + (manaToday ? ' (heute ' + manaToday + '×)' : '')) : null));
-
-  // Team heute
-  const from = dayStart(now);
-  const st = teamStats(from);
-  const sum = (k) => st.reduce((a, x) => a + x[k], 0);
-  // Coinflips heute je Währung: Geld zuerst, dann Mana, dann Cubits – groß die erste, darunter die übrigen
-  const CUR_NAME = { $: 'Geld', m: 'Mana', c: 'Cubits' };
-  const flipsToday = ['$', 'm', 'c'].map((c) => {
-    const s = flipStats(c, from);
-    return { c, n: s.reduce((a, x) => a + x.flips, 0), net: s.reduce((a, x) => a + x.net, 0) };
-  }).filter((x) => x.n);
-  const flipN = flipsToday.reduce((a, x) => a + x.n, 0);
-  const flipMain = flipsToday[0];
-  const flipSub = !flipN ? 'noch keine'
-    : flipsToday.length === 1 ? flipN + (flipN === 1 ? ' Flip mit ' : ' Flips mit ') + CUR_NAME[flipMain.c]
-    : h('div', null, h('div', { class: 'line' }, flipN + ' Flips'), ...flipsToday.slice(1).map((x) => h('div', { class: 'line' }, signedEl(x.net, x.c))));
-  const team = h('section', { class: 'panel accent', style: '--accent:var(--team)' }, h('h2', null, 'Team heute'));
-  team.append(h('div', { class: 'grid tiles' },
-    tile('Boss-Loot', String(sum('B')), null, '☠', 'var(--boss)'),
-    tile('Legendär', String(sum('L')), null, '♛', 'var(--legend)'),
-    tile('Seltene Drops', String(sum('D')), null, '★', 'var(--gold)'),
-    tile('Verkäufe', money(sum('money')), sum('A') + (sum('A') === 1 ? ' Verkauf' : ' Verkäufe'), '$', 'var(--loot)'),
-    tile('Tode', String(sum('deaths')), null, '✝', 'var(--ink-2)'),
-    tile('Coinflips', flipMain ? signedEl(flipMain.net, flipMain.c) : '–', flipSub, '◎', 'var(--flip)')));
-
-  // Neueste Funde
-  const recent = S.data.loot.slice(-8).reverse();
-  const grid = h('div', { class: 'grid two' });
-  const finds = h('section', { class: 'panel accent', style: '--accent:var(--loot)' }, h('h2', null, 'Neueste Funde'));
-  finds.append(recent.length ? lootList(recent, false) : h('p', { class: 'muted' }, 'Noch nichts erfasst.'));
-  const legs = S.data.loot.filter((e) => e.k === 'L').slice(-5).reverse();
-  const legBox = h('section', { class: 'panel accent', style: '--accent:var(--legend)' }, h('h2', null, 'Legendärer Loot'));
-  legBox.append(legs.length ? lootList(legs, false) : h('p', { class: 'muted' }, 'Noch kein legendärer Fund.'));
-  grid.append(finds, legBox);
-  view.append(team, grid);
-}
-
-function renderIncome(view) {
+VIEWS.income = function (view) {
   const now = Date.now();
   const ranges = [['24h', '24 Stunden'], ['7d', '7 Tage'], ['30d', '30 Tage'], ['all', 'Alles']];
-  view.append(h('div', { class: 'row' }, chips(ranges, S.incRange, (v) => { S.incRange = v; render(); }, 'var(--gold)')));
+  view.append(h('div', { class: 'bar-row' }, chips(ranges, S.incRange, (v) => { S.incRange = v; render(); }, 'var(--gold)', 'Zeitraum')));
   const from = S.incRange === 'all' ? 0 : since(S.incRange);
   const w = incomeWindow(from, now);
+  const len = now - from;
+  const prev = S.incRange === 'all' ? null : incomeWindow(from - len, from);
   const mana = manaIn(from, now);
-  const panel = h('section', { class: 'panel accent', style: '--accent:var(--gold)' });
-  const title = { '24h': 'Pro Stunde', '7d': 'Pro 4 Stunden', '30d': 'Pro Tag', all: 'Gesamter Verlauf' }[S.incRange];
-  panel.append(h('h2', null, 'Einnahmen · ' + title));
-  const chartBox = h('div');
-  panel.append(chartBox);
-  view.append(panel);
+  const title = { '24h': 'pro Stunde', '7d': 'pro 4 Stunden', '30d': 'pro Tag', all: 'gesamter Verlauf' }[S.incRange];
   const buckets = incomeBuckets(S.incRange);
-  chartBox.append(columnChart(buckets, { color: 'var(--gold)', height: 240, width: viewWidth(chartBox), label: 'Einnahmen ' + title }));
-  panel.append(h('div', { class: 'legend-line' },
-    S.data.mana.length ? h('span', null, h('i', { style: 'background:var(--bad)' }), 'Minion ohne Mana') : null,
-    h('button', { class: 'btn quiet small', type: 'button', onclick: () => { S.incTable = !S.incTable; render(); } }, S.incTable ? 'Tabelle ausblenden' : 'Als Tabelle')));
+  const chartBox = h('div');
+  const panel = slab('Einnahmen', { accent: 'var(--gold)', hint: title }, chartBox,
+    h('div', { class: 'legend' },
+      h('span', null, h('i', { style: 'background:var(--gold)' }), 'Infinity Chests'),
+      S.data.mana.length ? h('span', null, h('i', { class: 'dotm', style: 'background:var(--bad)' }), 'Minion ohne Mana') : null,
+      h('button', { class: 'btn quiet', type: 'button', onclick: () => { S.incTable = !S.incTable; render(); } }, S.incTable ? 'Tabelle ausblenden' : 'Als Tabelle')));
+  view.append(panel);
+  later(chartBox, (cw) => columnChart(buckets, { color: 'var(--gold)', height: Math.round(Math.min(340, Math.max(200, cw * 0.28))), label: 'Einnahmen ' + title, unitTip: incomeTip }, cw));
   if (S.incTable) {
-    const t = h('table', { class: 'small' }, h('thead', null, h('tr', null, h('th', null, 'Zeitraum'), h('th', { class: 'r' }, 'Einnahmen'), h('th', { class: 'r' }, 'Meldungen'), h('th', { class: 'r' }, 'Mana leer'))));
     const tb = h('tbody');
     for (const b of buckets.slice().reverse()) {
       if (!b.n && !b.mana) continue;
       tb.append(h('tr', null, h('td', null, b.tip), h('td', { class: 'r num' }, money(b.value)), h('td', { class: 'r num' }, String(b.n)), h('td', { class: 'r num' }, b.mana ? String(b.mana) : '–')));
     }
-    t.append(tb);
-    panel.append(h('div', { style: 'margin-top:10px;overflow-x:auto' }, t));
+    panel.append(h('div', { class: 'tbl-wrap', style: 'margin-top:12px' }, h('table', { class: 'small' },
+      h('thead', null, h('tr', null, h('th', null, 'Zeitraum'), h('th', { class: 'r' }, 'Einnahmen'), h('th', { class: 'r' }, 'Meldungen'), h('th', { class: 'r' }, 'Mana leer'))), tb)));
   }
-  const stats = h('section', { class: 'panel' }, h('h2', null, 'Statistik'));
   const hours = w.minutes / 60;
-  stats.append(h('div', { class: 'grid tiles' },
-    tile('Summe', money(w.sum)),
-    tile('Schnitt pro Stunde', w.rate >= 0 ? money(w.rate) : '–'),
-    tile('Meldungen', nf0.format(w.n), hours ? 'decken ' + nf(hours, hours < 10 ? 1 : 0) + ' h ab' : null),
-    tile('Schnitt pro Meldung', w.n ? money(w.sum / w.n) : '–'),
-    tile('Beste Meldung', w.n ? money(w.max) : '–'),
-    tile('Schwächste Meldung', w.n ? money(w.min) : '–'),
-    tile('Minion ohne Mana', mana ? mana + '×' : '0', mana ? (outageMs(from, now) >= 60000 ? durationText(outageMs(from, now)) + ' · ' : '') + 'zuletzt ' + ago(now - S.data.mana[S.data.mana.length - 1]) : null, '●', 'var(--bad)')));
-  view.append(stats);
-}
+  const change = prev && prev.sum > 0 ? Math.round((w.sum - prev.sum) / prev.sum * 100) : null;
+  view.append(slab('Statistik', { hint: RANGE_TEXT[S.incRange] }, h('div', { class: 'stats' },
+    stat('Summe', money(w.sum), change === null ? null : h('span', { class: change >= 0 ? 'pos' : 'neg' }, (change >= 0 ? '▲ +' : '▼ −') + Math.abs(change) + ' % zum Zeitraum davor'), '$', 'var(--gold)'),
+    stat('Schnitt pro Stunde', w.rate >= 0 ? money(w.rate) : '–', hours ? 'über ' + nf(hours, hours < 10 ? 1 : 0) + ' h gemessen' : null),
+    stat('Meldungen', nf0.format(w.n), w.n ? 'Schnitt ' + money(w.sum / w.n) : null),
+    stat('Beste Meldung', w.n ? money(w.max) : '–', w.n ? dateShort(w.maxT) + ' ' + clock(w.maxT) : null),
+    stat('Schwächste Meldung', w.n ? money(w.min) : '–'),
+    stat('Minion ohne Mana', mana ? mana + '×' : '0', mana ? (outageMs(from, now) >= 60000 ? 'zusammen ' + durationText(outageMs(from, now)) + ', ' : '') + 'zuletzt ' + ago(now - S.data.mana[S.data.mana.length - 1]) : 'kein Ausfall', '●', 'var(--bad)'))));
 
-function renderTeam(view) {
-  view.append(h('div', { class: 'row' }, chips(RANGES, S.teamRange, (v) => { S.teamRange = v; render(); }, 'var(--team)')));
-  const st = teamStats(since(S.teamRange));
-  const panel = h('section', { class: 'panel accent', style: '--accent:var(--team)' });
+  const days = incomeByDay();
+  const bestDays = days.filter((d) => d.day < dayStart(now)).sort((a, b) => b.sum - a.sum).slice(0, 7);
+  const hoursAll = incomeByHour().sort((a, b) => b.sum - a.sum).slice(0, 5);
+  const heatFrom = now - 30 * DAY;
+  const outs = outagesIn(from, now).slice(-10).reverse();
+  view.append(h('div', { class: 'cols wide' },
+    slab('Wann die Insel am meisten bringt', { accent: 'var(--gold)', hint: 'Ø pro Stunde, letzte 30 Tage' },
+      S.data.income.some((e) => e.t >= heatFrom) ? heatmap(heatFrom) : empty('Noch zu wenig Daten.')),
+    h('div', { class: 'stack' },
+      slab('Beste Tage', { hint: 'abgeschlossene Tage' }, bestDays.length ? rankList(bestDays.map((d) => ({ name: dayName(d.day), sub: dayStart(Date.now()) - d.day <= DAY ? dateShort(d.day) : null, value: d.sum, text: money(d.sum) })), { color: 'var(--gold)' }) : empty('Noch kein ganzer Tag erfasst.')),
+      slab('Beste Stunden', { hint: 'volle Stunden, insgesamt' }, hoursAll.length ? rankList(hoursAll.map((x) => ({ name: dateShort(x.t) + ' ' + clock(x.t) + '–' + clock(x.t + HOUR), value: x.sum, text: money(x.sum) })), { color: 'var(--gold)' }) : empty('Noch keine Daten.'))),
+    slab('Minions ohne Mana', { accent: 'var(--bad)', hint: RANGE_TEXT[S.incRange] }, outs.length ? outageList(outs) : empty('Kein Ausfall in diesem Zeitraum.'))));
+};
+
+// ------------------------------------------------------------ Team
+
+VIEWS.team = function (view) {
+  view.append(h('div', { class: 'bar-row' }, rangeChips('teamRange', 'var(--p1)')));
+  const from = since(S.teamRange);
+  const st = teamStats(from);
+  const now = Date.now();
   const table = h('table', { class: 'cards' });
   table.append(h('thead', null, h('tr', null,
-    h('th', null, 'Spieler'), h('th', { class: 'r' }, '☠ Boss'), h('th', { class: 'r' }, '♛ Legendär'), h('th', { class: 'r' }, '★ Drops'),
-    h('th', { class: 'r' }, '✦ Gewinne'), h('th', { class: 'r' }, '$ Verkäufe'), h('th', { class: 'r' }, '✝ Tode'))));
+    h('th', null, 'Spieler'), h('th', { class: 'r' }, '☠︎ Boss'), h('th', { class: 'r' }, '♛ Legendär'), h('th', { class: 'r' }, '★ Drops'),
+    h('th', { class: 'r' }, '✦ Verlosungen'), h('th', { class: 'r' }, '$ Verkäufe'), h('th', { class: 'r' }, '◎ Coinflips'), h('th', { class: 'r' }, '✝︎ Tode'))));
   const tb = h('tbody');
-  const now = Date.now();
   for (const x of st) {
-    const sel = S.teamSel && S.teamSel.toLowerCase() === x.name.toLowerCase();
-    const sales = x.A ? [x.money ? h('div', null, money(x.money)) : null, x.cub ? h('div', { class: 'small', style: 'color:var(--cubit)' }, '+' + cubits(x.cub)) : null, !x.money && !x.cub ? String(x.A) + '×' : null] : '–';
-    tb.append(h('tr', { class: 'click' + (sel ? ' sel' : ''), tabindex: 0,
-      onclick: () => { S.teamSel = sel ? null : x.name; render(); },
-      onkeydown: (ev) => { if (ev.key === 'Enter') { S.teamSel = sel ? null : x.name; render(); } } },
-      h('td', null, h('div', { class: 'who' }, head(x.name), h('div', null, h('b', null, x.name), h('div', { class: 'small muted' }, x.lastSeen ? 'zuletzt ' + ago(now - x.lastSeen) : 'noch nichts')))),
+    const sel = S.teamSel && same(S.teamSel, x.name);
+    const ft = flipTotals(from, Infinity, x.name);
+    const sales = x.A ? [x.money ? h('div', null, money(x.money)) : null, x.cub ? h('div', { class: 'small', style: 'color:var(--cubit)' }, '+' + cubits(x.cub)) : null, !x.money && !x.cub ? x.A + '×' : null] : '–';
+    const seen = lastSeen(x.name);
+    tb.append(h('tr', selectRow(sel, () => { S.teamSel = sel ? null : x.name; render(); }),
+      h('td', null, h('div', { class: 'who' }, h('span', { class: 'pdot', style: '--c:' + pColor(x.name) }), head(x.name), h('div', { style: 'min-width:0' }, h('b', null, x.name), h('div', { class: 'small muted' }, seen ? 'aktiv ' + ago(now - seen) : 'noch nichts')))),
       h('td', { class: 'r num', 'data-label': 'Boss' }, String(x.B)),
       h('td', { class: 'r num' + (x.L ? ' legendary' : ''), 'data-label': 'Legendär' }, String(x.L)),
       h('td', { class: 'r num', 'data-label': 'Drops' }, String(x.D)),
-      h('td', { class: 'r num', 'data-label': 'Gewinne' }, x.G ? x.G + (x.giveC ? ' (+' + cubitNum(x.giveC) + ' C)' : '') : '0'),
+      h('td', { class: 'r num', 'data-label': 'Verlosungen' }, x.G ? [String(x.G), x.giveC ? h('div', { class: 'small', style: 'color:var(--cubit)' }, '+' + cubits(x.giveC)) : null] : '0'),
       h('td', { class: 'r num', 'data-label': 'Verkäufe' }, sales),
+      h('td', { class: 'r num', 'data-label': 'Coinflips' }, ft.length ? ft.map((f) => h('div', null, signedEl(f.net, f.c))) : '–'),
       h('td', { class: 'r num', 'data-label': 'Tode' }, x.deaths ? [String(x.deaths), x.topKiller ? h('div', { class: 'small muted' }, x.topKiller) : null] : '0')));
-    if (sel) tb.append(h('tr', null, h('td', { colspan: 7 }, teamDetails(x))));
+    if (sel) tb.append(h('tr', { class: 'detail' }, h('td', { colspan: 8 }, teamDetails(x, from))));
   }
   table.append(tb);
-  panel.append(h('div', { style: 'overflow-x:auto' }, table));
-  view.append(panel);
+  view.append(slab('Team', { accent: 'var(--p1)', hint: RANGE_TEXT[S.teamRange] + ' · Spieler antippen für Details' }, h('div', { class: 'tbl-wrap' }, table)));
 
-  // Rekorde
   const best = (k) => st.filter((x) => x[k] > 0).sort((a, b) => b[k] - a[k])[0];
-  const drops = best('D'), boss = best('B'), leg = best('L'), dead = best('deaths');
+  const drops = best('D'), boss = best('B'), leg = best('L'), dead = best('deaths'), finds = best('finds');
   const sale = st.filter((x) => x.bestSale).sort((a, b) => b.bestSale.a - a.bestSale.a)[0];
   const killers = new Map();
   for (const x of st) for (const [k, v] of x.killers) killers.set(k, (killers.get(k) || 0) + v);
   let topK = null, topN = 0;
   for (const [k, v] of killers) if (v > topN) { topK = k; topN = v; }
-  const rec = (t, accent, v, sub) => h('div', { class: 'record', style: '--accent:' + accent }, h('div', { class: 't' }, t), h('div', { class: 'v' }, v || '–'), sub ? h('div', { class: 's' }, sub) : null);
   const total = (k) => st.reduce((a, x) => a + x[k], 0);
-  view.append(h('section', { class: 'panel' }, h('h2', null, 'Rekorde'), h('div', { class: 'records' },
-    rec('★ Meiste Drops', 'var(--gold)', drops && drops.name + ' · ' + drops.D, 'Team: ' + total('D')),
-    rec('☠ Meiste Bosse', 'var(--boss)', boss && boss.name + ' · ' + boss.B, 'Team: ' + total('B')),
+  view.append(slab('Rekorde', { hint: RANGE_TEXT[S.teamRange] }, h('div', { class: 'records' },
+    rec('Fleißigster Sammler', 'var(--sale)', finds && finds.name + ' · ' + finds.finds, 'Team: ' + plural(total('finds'), 'Fund', 'Funde')),
+    rec('★ Meiste Drops', 'var(--drop)', drops && drops.name + ' · ' + drops.D, 'Team: ' + total('D')),
+    rec('☠︎ Meiste Bosse', 'var(--boss)', boss && boss.name + ' · ' + boss.B, 'Team: ' + total('B')),
     rec('♛ Meiste Legendäre', 'var(--legend)', leg && leg.name + ' · ' + leg.L, leg && leg.lastLeg ? 'zuletzt ' + leg.lastLeg.i : null),
-    rec('$ Bester Verkauf', 'var(--loot)', sale && money(sale.bestSale.a), sale && sale.name + ' · ' + sale.bestSale.i),
-    rec('✝ Größte Gefahr', 'var(--ink-2)', topK && topK + ' · ' + topN + '×', dead && 'meiste Tode: ' + dead.name + ' (' + dead.deaths + ')'))));
-}
+    rec('$ Bester Verkauf', 'var(--sale)', sale && money(sale.bestSale.a), sale && sale.name + ' · ' + sale.bestSale.i),
+    rec('✝︎ Größte Gefahr', 'var(--death)', topK && topK + ' · ' + topN + '×', dead && 'meiste Tode: ' + dead.name + ' (' + dead.deaths + ')'))));
+};
 
-function teamDetails(x) {
+function teamDetails(x, from) {
   const now = Date.now();
-  const from = since(S.teamRange);
-  const mine = S.data.loot.filter((e) => e.p.toLowerCase() === x.name.toLowerCase() && e.t >= from).slice(-6).reverse();
-  return h('div', { style: 'padding:6px 2px 10px' },
-    h('div', { class: 'grid tiles' },
-      tile('Letzter Fund', x.lastLoot ? x.lastLoot.i : '–', x.lastLoot ? KIND[x.lastLoot.k].label + ' · ' + ago(now - x.lastLoot.t) : null),
-      tile('Letzter Tod', x.lastDeath ? x.lastDeath.c : '–', x.lastDeath ? ago(now - x.lastDeath.t) : null),
-      tile('Häufigster Killer', x.topKiller ? x.topKiller : '–', x.topKiller ? x.topKillerN + '×' : null),
-      tile('Verkäufe', x.A ? money(x.money) : '–', x.cub ? '+' + cubits(x.cub) : null)),
-    mine.length ? h('div', { style: 'margin-top:10px' }, lootList(mine, false)) : null);
+  const mine = S.data.loot.filter((e) => same(e.p, x.name) && e.t >= from);
+  const times = [...mine.map((e) => e.t), ...S.data.deaths.filter((d) => same(d.p, x.name) && d.t >= from).map((d) => d.t),
+    ...S.data.flips.filter((f) => same(f.p, x.name) && f.t >= from).map((f) => f.t)];
+  const ft = flipTotals(from, Infinity, x.name);
+  const hourBox = h('div');
+  const wrap = h('div', { class: 'stack' },
+    h('div', { class: 'stats' },
+      stat('Funde', nf0.format(x.finds), x.finds ? [x.B ? x.B + ' Boss' : null, x.L ? x.L + ' legendär' : null, x.D ? x.D + ' Drops' : null].filter(Boolean).join(', ') : null, '◆', pColor(x.name)),
+      stat('Letzter Fund', x.lastLoot ? x.lastLoot.i : '–', x.lastLoot ? KIND[x.lastLoot.k].label + ', ' + ago(now - x.lastLoot.t) : null),
+      stat('Verkäufe', x.A ? money(x.money) : '–', x.A ? plural(x.A, 'Verkauf', 'Verkäufe') + (x.cub ? ', +' + cubits(x.cub) : '') : null, '$', 'var(--sale)'),
+      stat('Coinflips', ft.length ? signedEl(ft[0].net, ft[0].c) : '–', ft.length ? [plural(ft.reduce((a, f) => a + f.n, 0), 'Flip', 'Flips'), ...ft.slice(1).map((f) => h('div', null, signedEl(f.net, f.c)))] : null, '◎', 'var(--cubit)'),
+      stat('Tode', nf0.format(x.deaths), x.lastDeath ? 'zuletzt ' + x.lastDeath.c + ', ' + ago(now - x.lastDeath.t) : null, '✝︎', 'var(--death)'),
+      stat('Häufigster Killer', x.topKiller || '–', x.topKiller ? x.topKillerN + '×' : null)),
+    h('div', { class: 'cols' },
+      h('div', null, h('div', { class: 'small muted', style: 'margin-bottom:6px' }, 'Aktiv nach Uhrzeit (Funde, Flips, Tode)'), hourBox),
+      h('div', null, h('div', { class: 'small muted', style: 'margin-bottom:2px' }, 'Letzte Funde'), mine.length ? lootList(mine.slice(-6).reverse(), false) : empty('Keine Funde in diesem Zeitraum.'))));
+  later(hourBox, (w) => columnChart(hourBuckets(times, pColor(x.name)), { height: 130, label: 'Aktivität nach Uhrzeit', fmt: (v) => nf0.format(v), valueText: (v) => plural(v, 'Eintrag', 'Einträge') }, w));
+  return wrap;
 }
 
-function renderFlips(view) {
-  view.append(h('div', { class: 'row' },
-    chips([['$', '$ Geld'], ['c', '◆ Cubits'], ['m', '✦ Mana']], S.flipCur, (v) => { S.flipCur = v; S.flipSel = null; render(); }, 'var(--flip)'),
-    chips(RANGES, S.flipRange, (v) => { S.flipRange = v; render(); }, 'var(--flip)')));
+// ------------------------------------------------------------ Bosse
+
+VIEWS.bosses = function (view) {
+  view.append(h('div', { class: 'bar-row' }, rangeChips('bossRange', 'var(--boss)')));
+  const from = since(S.bossRange);
+  const fights = bossFights(from);
+  const legs = S.data.loot.filter((e) => e.k === 'L' && e.t >= from);
+  if (!fights.length && !legs.length) {
+    view.append(slab('Bosse', { accent: 'var(--boss)' }, empty('Kein Boss-Loot ' + RANGE_TEXT[S.bossRange] + '.')));
+    return;
+  }
+  const by = new Map();
+  const get = (name) => {
+    const k = name.toLowerCase();
+    if (!by.has(k)) by.set(k, { name, fights: 0, items: 0, best: 0, dmg: 0, players: 0, pSum: 0, pN: 0, legs: 0, last: 0, who: new Set(), itemCount: new Map() });
+    return by.get(k);
+  };
+  for (const f of fights) {
+    const b = get(f.boss);
+    b.fights++; b.items += f.items.length; b.last = Math.max(b.last, f.t); b.who.add(f.p);
+    if (f.rank && (!b.best || f.rank < b.best)) b.best = f.rank;
+    b.dmg = Math.max(b.dmg, f.damage);
+    if (f.players) { b.pSum += f.players; b.pN++; }
+    for (const it of f.items) b.itemCount.set(it, (b.itemCount.get(it) || 0) + 1);
+  }
+  for (const e of legs) { const n = legBoss(e); if (n) { const b = get(n); b.legs++; b.last = Math.max(b.last, e.t); } }
+  const bosses = [...by.values()].sort((a, b) => b.fights - a.fights || b.legs - a.legs);
+  const firsts = fights.filter((f) => f.rank === 1).length;
+  const bestDmg = fights.reduce((m, f) => (f.damage > (m ? m.damage : 0) ? f : m), null);
+  view.append(slab(null, { accent: 'var(--boss)' }, h('div', { class: 'stats' },
+    stat('Kämpfe mit Loot', nf0.format(fights.length), plural(bosses.length, 'Boss', 'Bosse'), '☠︎', 'var(--boss)'),
+    stat('Items', nf0.format(fights.reduce((a, f) => a + f.items.length, 0)), fights.length ? 'Schnitt ' + nf(fights.reduce((a, f) => a + f.items.length, 0) / fights.length, 1) + ' pro Kampf' : null),
+    stat('Platz 1', nf0.format(firsts), fights.length ? Math.round(firsts * 100 / fights.length) + ' % der Kämpfe' : null, '♚', 'var(--gold)'),
+    stat('Höchster Schaden', bestDmg ? nf0.format(bestDmg.damage) : '–', bestDmg ? bestDmg.p + ' gegen ' + bestDmg.boss : null),
+    stat('Legendär', nf0.format(legs.length), legs.length ? 'zuletzt ' + legs[legs.length - 1].i : null, '♛', 'var(--legend)'))));
+
+  const tb = h('tbody');
+  for (const b of bosses) {
+    const sel = S.bossSel && same(S.bossSel, b.name);
+    tb.append(h('tr', selectRow(sel, () => { S.bossSel = sel ? null : b.name; render(); }),
+      h('td', null, h('b', null, b.name), h('div', { class: 'small muted' }, b.last ? 'zuletzt ' + ago(Date.now() - b.last) : '')),
+      h('td', { class: 'r num', 'data-label': 'Kämpfe' }, String(b.fights)),
+      h('td', { class: 'r num', 'data-label': 'Items' }, String(b.items)),
+      h('td', { class: 'r num', 'data-label': 'Bester Platz' }, b.best ? '#' + b.best : '–'),
+      h('td', { class: 'r num', 'data-label': 'Max. Schaden' }, b.dmg ? nf0.format(b.dmg) : '–'),
+      h('td', { class: 'r num', 'data-label': 'Ø Spieler' }, b.pN ? nf(b.pSum / b.pN, 1) : '–'),
+      h('td', { class: 'r num' + (b.legs ? ' legendary' : ''), 'data-label': 'Legendär' }, String(b.legs))));
+    if (sel) {
+      const items = [...b.itemCount.entries()].sort((x, y) => y[1] - x[1]).slice(0, 10);
+      const mine = fights.filter((f) => same(f.boss, b.name)).slice(-8).reverse();
+      tb.append(h('tr', { class: 'detail' }, h('td', { colspan: 7 }, h('div', { class: 'cols' },
+        h('div', null, h('div', { class: 'small muted', style: 'margin-bottom:8px' }, 'Häufigster Loot'), items.length ? rankList(items.map(([k, n]) => ({ name: k, value: n, text: n + '×' })), { color: 'var(--boss)' }) : empty('–')),
+        h('div', null, h('div', { class: 'small muted', style: 'margin-bottom:2px' }, 'Letzte Kämpfe'), fightList(mine))))));
+    }
+  }
+  view.append(slab('Je Boss', { hint: 'antippen für Loot und Kämpfe' }, h('div', { class: 'tbl-wrap' }, h('table', { class: 'cards' },
+    h('thead', null, h('tr', null, h('th', null, 'Boss'), h('th', { class: 'r' }, 'Kämpfe'), h('th', { class: 'r' }, 'Items'), h('th', { class: 'r' }, 'Bester Platz'),
+      h('th', { class: 'r' }, 'Max. Schaden'), h('th', { class: 'r' }, 'Ø Spieler'), h('th', { class: 'r' }, '♛'))), tb))));
+
+  const perPlayer = countBy(fights, (f) => f.p);
+  view.append(h('div', { class: 'cols' },
+    slab('Letzte Kämpfe', { accent: 'var(--boss)' }, fightList(fights.slice(-10).reverse())),
+    h('div', { class: 'stack' },
+      slab('Wer am meisten kämpft', null, rankList(perPlayer.map((x) => ({ name: x.k, dot: pColor(x.k), value: x.n, text: plural(x.n, 'Kampf', 'Kämpfe') })), { color: 'var(--boss)' })),
+      slab('Legendärer Loot', { accent: 'var(--legend)' }, legs.length ? lootList(legs.slice(-6).reverse(), false) : empty('Kein legendärer Fund in diesem Zeitraum.')))));
+};
+
+function fightList(list) {
+  if (!list.length) return empty('Keine Kämpfe.');
+  return h('ul', { class: 'list' }, list.map((f) => h('li', null,
+    timeCell(f.t, false),
+    h('span', { class: 'main' }, h('b', null, h('span', { class: 'kind', style: 'color:var(--boss)', 'aria-hidden': 'true' }, '☠︎'), f.boss + (f.rank ? ', Platz ' + f.rank : '')),
+      h('span', null, [f.p, f.damage ? nf0.format(f.damage) + ' Schaden' : null, f.items.join(', ')].filter(Boolean).join(' · '))),
+    h('span', { class: 'amt small muted' }, plural(f.items.length, 'Item', 'Items')))));
+}
+
+// ------------------------------------------------------------ Drops
+
+VIEWS.drops = function (view) {
+  view.append(h('div', { class: 'bar-row' }, rangeChips('dropRange', 'var(--drop)')));
+  const from = since(S.dropRange);
+  const drops = S.data.loot.filter((e) => e.k === 'D' && e.t >= from);
+  if (!drops.length) { view.append(slab('Drops', { accent: 'var(--drop)' }, empty('Keine seltenen Drops ' + RANGE_TEXT[S.dropRange] + '.'))); return; }
+  const mob = (e) => (e.d || '').replace(/^von\s+/i, '').trim() || 'unbekannt';
+  const items = countBy(drops, (e) => e.i);
+  const mobs = countBy(drops, mob);
+  const who = countBy(drops, (e) => e.p);
+  const days = new Set(drops.map((e) => dayStart(e.t))).size;
+  view.append(slab(null, { accent: 'var(--drop)' }, h('div', { class: 'stats' },
+    stat('Seltene Drops', nf0.format(drops.length), days > 1 ? 'Schnitt ' + nf(drops.length / days, 1) + ' pro Tag' : null, '★', 'var(--drop)'),
+    stat('Verschiedene Items', nf0.format(items.length)),
+    stat('Mobs', nf0.format(mobs.length), mobs[0] ? 'meist ' + mobs[0].k : null),
+    stat('Letzter Drop', drops[drops.length - 1].i, drops[drops.length - 1].p + ', ' + ago(Date.now() - drops[drops.length - 1].t)))));
+  // Item je Spieler zählen
+  const itemWho = new Map();
+  for (const e of drops) {
+    const k = e.i.toLowerCase();
+    if (!itemWho.has(k)) itemWho.set(k, new Set());
+    itemWho.get(k).add(e.p);
+  }
+  view.append(h('div', { class: 'cols' },
+    slab('Häufigste Drops', { accent: 'var(--drop)' }, rankList(items.slice(0, 12).map((x) => ({ name: x.k, sub: [...itemWho.get(x.k.toLowerCase())].join(', '), value: x.n, text: x.n + '×' })), { color: 'var(--drop)' })),
+    slab('Nach Mob', null, rankList(mobs.slice(0, 12).map((x) => ({ name: x.k, value: x.n, text: x.n + '×' })), { color: 'var(--drop)' })),
+    h('div', { class: 'stack' },
+      slab('Je Spieler', null, rankList(who.map((x) => ({ name: x.k, dot: pColor(x.k), value: x.n, text: x.n + '×' })), { color: 'var(--drop)' })),
+      slab('Neueste Drops', null, lootList(drops.slice(-8).reverse(), false)))));
+};
+
+// ------------------------------------------------------------ Markt
+
+VIEWS.market = function (view) {
+  view.append(h('div', { class: 'bar-row' }, rangeChips('marketRange', 'var(--sale)')));
+  const from = since(S.marketRange);
+  const sales = S.data.loot.filter((e) => e.k === 'A' && e.t >= from);
+  const gives = S.data.loot.filter((e) => e.k === 'G' && e.t >= from);
+  if (!sales.length && !gives.length) { view.append(slab('Markt', { accent: 'var(--sale)' }, empty('Keine Verkäufe und Verlosungen ' + RANGE_TEXT[S.marketRange] + '.'))); return; }
+  const m$ = sales.filter((e) => e.c === '$' && e.a > 0);
+  const mc = sales.filter((e) => e.c === 'c' && e.a > 0);
+  const sum$ = m$.reduce((a, e) => a + e.a, 0);
+  const sumC = mc.reduce((a, e) => a + e.a, 0);
+  const best = m$.reduce((m, e) => (e.a > (m ? m.a : 0) ? e : m), null);
+  const giveC = gives.filter((e) => e.c === 'c' && e.a > 0).reduce((a, e) => a + e.a, 0);
+  view.append(slab(null, { accent: 'var(--sale)' }, h('div', { class: 'stats' },
+    stat('Verkäufe', nf0.format(sales.length), null, '$', 'var(--sale)'),
+    stat('Erlös', money(sum$), m$.length ? 'Schnitt ' + money(sum$ / m$.length) : null, '$', 'var(--gold)'),
+    stat('Erlös in Cubits', sumC ? cubits(sumC) : '–', mc.length ? plural(mc.length, 'Verkauf', 'Verkäufe') : null, '◆', 'var(--cubit)'),
+    stat('Bester Verkauf', best ? money(best.a) : '–', best ? best.i + ', ' + best.p : null),
+    stat('Verlosungen gewonnen', nf0.format(gives.length), giveC ? '+' + cubits(giveC) : null, '✦', 'var(--give)'))));
+
+  // Erlös je Tag
+  if (m$.length) {
+    const start = S.marketRange === 'all' ? dayStart(m$[0].t) : dayStart(from + 1);
+    const count = Math.max(1, Math.round((dayStart(Date.now()) - start) / DAY) + 1);
+    const buckets = Array.from({ length: count }, (_, i) => ({ from: start + i * DAY, value: 0, n: 0, label: dateShort(start + i * DAY), tip: dayName(start + i * DAY) }));
+    for (const e of m$) { const i = Math.round((dayStart(e.t) - start) / DAY); if (buckets[i]) { buckets[i].value += e.a; buckets[i].n++; } }
+    const box = h('div');
+    view.append(slab('Erlös pro Tag', { accent: 'var(--gold)', hint: 'Auktionen in $' }, box));
+    later(box, (w) => columnChart(buckets, { color: 'var(--sale)', height: Math.round(Math.min(260, Math.max(170, w * 0.2))), label: 'Erlös pro Tag', unitTip: (b) => [b.tip, plural(b.n, 'Verkauf', 'Verkäufe')] }, w));
+  }
+  const itemAgg = new Map();
+  for (const e of m$) {
+    const k = e.i.toLowerCase();
+    const o = itemAgg.get(k) || { name: e.i, n: 0, sum: 0 };
+    o.n++; o.sum += e.a;
+    itemAgg.set(k, o);
+  }
+  const buyers = new Map();
+  for (const e of sales) {
+    const b = (e.d || '').replace(/^an\s+/i, '').trim();
+    if (!b) continue;
+    const o = buyers.get(b.toLowerCase()) || { name: b, n: 0, sum: 0 };
+    o.n++; if (e.c === '$') o.sum += e.a;
+    buyers.set(b.toLowerCase(), o);
+  }
+  const topItems = [...itemAgg.values()].sort((a, b) => b.sum - a.sum).slice(0, 12);
+  const topBuyers = [...buyers.values()].sort((a, b) => b.sum - a.sum || b.n - a.n).slice(0, 10);
+  const sellers = countBy(sales, (e) => e.p);
+  view.append(h('div', { class: 'cols' },
+    slab('Meistverkauft', { accent: 'var(--sale)', hint: 'nach Erlös' }, topItems.length ? rankList(topItems.map((x) => ({ name: x.name, sub: x.n + '× · Ø ' + money(x.sum / x.n), value: x.sum, text: money(x.sum) })), { color: 'var(--sale)' }) : empty('Keine Verkäufe in $.')),
+    slab('Beste Käufer', null, topBuyers.length ? rankList(topBuyers.map((x) => ({ name: x.name, sub: plural(x.n, 'Kauf', 'Käufe'), value: x.sum || x.n, text: x.sum ? money(x.sum) : x.n + '×' })), { color: 'var(--gold)' }) : empty('Keine Käufer bekannt.')),
+    h('div', { class: 'stack' },
+      slab('Verkäufer', null, sellers.length ? rankList(sellers.map((x) => ({ name: x.k, dot: pColor(x.k), value: x.n, text: plural(x.n, 'Verkauf', 'Verkäufe') })), { color: 'var(--sale)' }) : empty('–')),
+      slab('Verlosungen', { accent: 'var(--give)' }, gives.length ? lootList(gives.slice(-6).reverse(), false) : empty('Keine Verlosung gewonnen.'))),
+    slab('Letzte Verkäufe', null, sales.length ? lootList(sales.slice(-10).reverse(), false) : empty('Keine Verkäufe.'))));
+};
+
+// ------------------------------------------------------------ Coinflips
+
+VIEWS.flips = function (view) {
+  view.append(h('div', { class: 'bar-row' },
+    chips(['$', 'c', 'm'].map((c) => [c, CUR[c].chip]), S.flipCur, (v) => { S.flipCur = v; S.flipSel = null; store.set('mm-cur', v); render(); }, 'var(--cubit)', 'Währung'),
+    rangeChips('flipRange', 'var(--cubit)')));
   const cur = S.flipCur;
   const from = since(S.flipRange);
   const st = flipStats(cur, from);
-  const panel = h('section', { class: 'panel accent', style: '--accent:var(--flip)' });
   if (!st.length) {
-    panel.append(h('p', { class: 'muted' }, 'Keine Coinflips mit ' + (cur === 'c' ? 'Cubits' : cur === 'm' ? 'Mana' : 'Geld') + ' in diesem Zeitraum.'));
-    view.append(panel);
+    const other = flipTotals(from).filter((x) => x.c !== cur);
+    view.append(slab('Coinflips', { accent: 'var(--cubit)' }, empty('Keine Coinflips mit ' + CUR[cur].name + ' ' + RANGE_TEXT[S.flipRange] + '.'
+      + (other.length ? ' Mit ' + other.map((x) => CUR[x.c].name).join(' und ') + ' gibt es welche.' : ''))));
     return;
   }
+  const list = S.data.flips.filter((f) => f.c === cur && f.t >= from);
+  const flips = st.reduce((a, x) => a + x.flips, 0);
+  const wins = st.reduce((a, x) => a + x.wins, 0);
+  const net = st.reduce((a, x) => a + x.net, 0);
+  const wager = st.reduce((a, x) => a + x.wagered, 0);
+  view.append(slab(null, { accent: CUR[cur].color }, h('div', { class: 'stats' },
+    stat('Flips', nf0.format(flips), plural(st.length, 'Spieler', 'Spieler'), '◎', 'var(--cubit)'),
+    stat('Siegquote', Math.round(wins * 100 / flips) + ' %', wins + ' Siege, ' + (flips - wins) + ' Niederlagen'),
+    stat('Eingesetzt', amount(wager, cur), 'Schnitt ' + amount(wager / flips, cur)),
+    stat('Team-Bilanz', signedEl(net, cur), Math.abs(net) > 0 && wager ? (net >= 0 ? '+' : '−') + nf(Math.abs(net) / wager * 100, 1) + ' % vom Einsatz' : null))));
+
+  // Bilanz-Verlauf je Spieler
+  const to = Date.now();
+  const start = S.flipRange === 'all' ? list[0].t - 60000 : from;
+  const series = st.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map((x) => {
+    let v = 0;
+    const pts = [];
+    for (const f of list) if (same(f.p, x.name)) { v += flipNet(f); pts.push({ t: f.t, v }); }
+    return { name: x.name, color: pColor(x.name), pts };
+  });
+  const lineBox = h('div');
+  view.append(slab('Bilanz im Verlauf', { accent: CUR[cur].color, hint: CUR[cur].name + ', ' + RANGE_TEXT[S.flipRange] },
+    lineBox, h('div', { class: 'legend' }, series.map((se) => h('span', null, h('i', { class: 'line', style: 'background:' + se.color }), se.name)))));
+  later(lineBox, (w) => lineChart(series, { from: start, to, height: Math.round(Math.min(320, Math.max(200, w * 0.26))), label: 'Coinflip-Bilanz je Spieler', fmt: (v) => amountShort(v, cur), valueText: (v) => signedText(v, cur) }, w));
+
   const table = h('table', { class: 'cards' });
   table.append(h('thead', null, h('tr', null, h('th', null, 'Spieler'), h('th', { class: 'r' }, 'Flips'), h('th', { class: 'r' }, 'Siege'),
     h('th', { class: 'r' }, 'Niederlagen'), h('th', null, 'Quote'), h('th', { class: 'r' }, 'Einsatz'), h('th', { class: 'r' }, 'Bilanz'))));
   const tb = h('tbody');
   for (const x of st) {
-    const sel = S.flipSel && S.flipSel.toLowerCase() === x.name.toLowerCase();
+    const sel = S.flipSel && same(S.flipSel, x.name);
     const rate = x.flips ? x.wins / x.flips : 0;
     const streak = x.streak >= 2 ? x.streak + ' Siege in Folge' : x.streak <= -2 ? (-x.streak) + ' Niederlagen in Folge' : ago(Date.now() - x.last);
-    tb.append(h('tr', { class: 'click' + (sel ? ' sel' : ''), tabindex: 0,
-      onclick: () => { S.flipSel = sel ? null : x.name; render(); },
-      onkeydown: (ev) => { if (ev.key === 'Enter') { S.flipSel = sel ? null : x.name; render(); } } },
-      h('td', null, h('div', { class: 'who' }, head(x.name), h('div', null, h('b', null, x.name), h('div', { class: 'small muted' }, streak)))),
+    tb.append(h('tr', selectRow(sel, () => { S.flipSel = sel ? null : x.name; render(); }),
+      h('td', null, h('div', { class: 'who' }, h('span', { class: 'pdot', style: '--c:' + pColor(x.name) }), head(x.name), h('div', { style: 'min-width:0' }, h('b', null, x.name), h('div', { class: 'small muted' }, streak)))),
       h('td', { class: 'r num', 'data-label': 'Flips' }, String(x.flips)),
       h('td', { class: 'r num pos', 'data-label': 'Siege' }, String(x.wins)),
       h('td', { class: 'r num neg', 'data-label': 'Niederlagen' }, String(x.losses)),
-      h('td', { class: 'num', 'data-label': 'Quote', style: 'min-width:70px' }, Math.round(rate * 100) + ' %', h('div', { class: 'bar', 'aria-hidden': 'true' }, h('span', { style: 'width:' + (rate * 100).toFixed(1) + '%' }))),
+      h('td', { class: 'num', 'data-label': 'Quote' }, Math.round(rate * 100) + ' %', h('div', { class: 'ratebar', 'aria-hidden': 'true' }, h('span', { style: 'width:' + (rate * 100).toFixed(1) + '%' }))),
       h('td', { class: 'r num', 'data-label': 'Einsatz' }, amount(x.wagered, cur)),
       h('td', { class: 'r num', 'data-label': 'Bilanz' }, signedEl(x.net, cur, 'b'))));
     if (sel) {
-      const box = h('td', { colspan: 7 });
-      tb.append(h('tr', null, box));
-      const flips = S.data.flips.filter((f) => f.c === cur && f.t >= from && f.p.toLowerCase() === x.name.toLowerCase());
-      const wrap = h('div', { style: 'padding:6px 0 10px' });
-      box.append(wrap);
-      requestAnimationFrame(() => {
-        wrap.append(h('div', { class: 'small muted', style: 'margin-bottom:4px' }, 'Bilanz Flip für Flip'));
-        wrap.append(curveChart(flips, cur, viewWidth(wrap)));
-        wrap.append(h('div', { class: 'grid tiles', style: 'margin-top:10px' },
-          tile('Größter Gewinn', x.bestWin ? '+' + amount(x.bestWin, cur) : '–', 'ausgezahlt'),
-          tile('Größter Verlust', x.worstLoss ? '−' + amount(x.worstLoss, cur) : '–'),
-          tile('Beste Serie', x.bestStreak ? x.bestStreak + ' Siege' : '–')));
-        wrap.append(h('div', { style: 'margin-top:10px' }, flipList(flips.slice(-12).reverse(), cur)));
-      });
+      const mine = list.filter((f) => same(f.p, x.name));
+      const curve = h('div');
+      tb.append(h('tr', { class: 'detail' }, h('td', { colspan: 7 }, h('div', { class: 'stack' },
+        h('div', null, h('div', { class: 'small muted', style: 'margin-bottom:4px' }, 'Bilanz Flip für Flip'), curve),
+        h('div', { class: 'stats' },
+          stat('Größter Gewinn', x.bestWin ? '+' + amount(x.bestWin, cur) : '–', 'ausgezahlt'),
+          stat('Größter Verlust', x.worstLoss ? '−' + amount(x.worstLoss, cur) : '–'),
+          stat('Beste Serie', x.bestStreak ? plural(x.bestStreak, 'Sieg', 'Siege') : '–'),
+          stat('Schlimmste Serie', x.worstStreak ? plural(x.worstStreak, 'Niederlage', 'Niederlagen') : '–')),
+        flipList(mine.slice(-10).reverse(), cur)))));
+      later(curve, (w) => curveChart(mine, cur, pColor(x.name), w));
     }
   }
   table.append(tb);
-  panel.append(h('div', { style: 'overflow-x:auto' }, table));
-  panel.append(h('p', { class: 'small muted', style: 'margin:10px 0 0' }, 'Bei einem Sieg wird der Topf ausgezahlt (2 × Einsatz), der Gewinn ist also die halbe Auszahlung – genau wie in der Mod.'));
-  view.append(panel);
 
-  const flips = st.reduce((a, x) => a + x.flips, 0);
-  const wins = st.reduce((a, x) => a + x.wins, 0);
-  const net = st.reduce((a, x) => a + x.net, 0);
+  // Einsätze
+  const stakes = new Map();
+  for (const f of list) {
+    const k = flipStake(f);
+    const o = stakes.get(k) || { k, n: 0, w: 0 };
+    o.n++; if (f.w) o.w++;
+    stakes.set(k, o);
+  }
+  const stakeList = [...stakes.values()].sort((a, b) => b.n - a.n).slice(0, 10);
   const lucky = st.filter((x) => x.net > 0)[0];
   const unlucky = st.filter((x) => x.net < 0).slice(-1)[0];
   const big = st.filter((x) => x.bestWin > 0).sort((a, b) => b.bestWin - a.bestWin)[0];
   const streak = st.filter((x) => x.bestStreak >= 2).sort((a, b) => b.bestStreak - a.bestStreak)[0];
-  const rec = (t, accent, v, sub) => h('div', { class: 'record', style: '--accent:' + accent }, h('div', { class: 't' }, t), h('div', { class: 'v' }, v || '–'), sub ? h('div', { class: 's' }, sub) : null);
-  view.append(h('section', { class: 'panel' }, h('h2', null, 'Team-Rekorde'), h('div', { class: 'records' },
-    rec('Team gesamt', cur === 'c' ? 'var(--cubit)' : cur === 'm' ? 'var(--mana)' : 'var(--gold)', [flips + ' Flips · ' + Math.round(wins * 100 / flips) + ' %'], h('span', null, 'Bilanz ', signedEl(net, cur))),
-    rec('▲ Glückspilz', 'var(--good)', lucky && lucky.name, lucky && signedEl(lucky.net, cur)),
-    rec('▼ Pechvogel', 'var(--bad)', unlucky && unlucky.name, unlucky && signedEl(unlucky.net, cur)),
-    rec('★ Größter Gewinn', 'var(--gold)', big && '+' + amount(big.bestWin, cur), big && big.name + ', ausgezahlt'),
-    rec('» Längste Serie', 'var(--flip)', streak && streak.name, streak && streak.bestStreak + ' Siege in Folge'))));
-}
+  const most = st.slice().sort((a, b) => b.flips - a.flips)[0];
+  view.append(slab('Spieler', { accent: 'var(--cubit)', hint: 'antippen für Verlauf und letzte Flips' }, h('div', { class: 'tbl-wrap' }, table),
+    h('p', { class: 'small muted', style: 'margin:12px 0 0' }, 'Bei einem Sieg wird der Topf ausgezahlt (2 × Einsatz), der Gewinn ist also die halbe Auszahlung – genau wie in der Mod.')));
+  view.append(h('div', { class: 'cols' },
+    slab('Rekorde', null, h('div', { class: 'records' },
+      rec('▲ Glückspilz', 'var(--good)', lucky && lucky.name, lucky && signedEl(lucky.net, cur)),
+      rec('▼ Pechvogel', 'var(--bad)', unlucky && unlucky.name, unlucky && signedEl(unlucky.net, cur)),
+      rec('★ Größter Gewinn', 'var(--gold)', big && '+' + amount(big.bestWin, cur), big && big.name + ', ausgezahlt'),
+      rec('» Längste Serie', 'var(--cubit)', streak && streak.name, streak && streak.bestStreak + ' Siege in Folge'),
+      rec('◎ Meiste Flips', 'var(--mana)', most && most.name, most && plural(most.flips, 'Flip', 'Flips')))),
+    slab('Beliebteste Einsätze', { hint: 'mit Siegquote' }, rankList(stakeList.map((x) => ({ name: amount(x.k, cur), sub: Math.round(x.w * 100 / x.n) + ' % gewonnen', value: x.n, text: x.n + '×' })), { color: CUR[cur].color })),
+    slab('Letzte Flips', null, flipList(list.slice(-8).reverse(), cur))));
+};
 
-function timeCell(t, dayKnown) {
-  const dated = !dayKnown && dayStart(t) !== dayStart(Date.now());
-  return h('span', { class: 'time' }, clock(t), dated ? h('small', null, dateShort(t)) : null);
-}
+// ------------------------------------------------------------ Tode
 
-function flipList(flips, cur) {
-  return h('ul', { class: 'list' }, flips.map((f) => h('li', null,
-    timeCell(f.t, false),
-    h('span', { class: 'main' }, h('b', null, (f.w ? '✔ gewonnen ' : '✖ verloren ') + amount(f.a, cur)), h('span', null, f.p)),
-    h('span', { class: 'amt' }, signedEl(flipNet(f), cur, 'b')))));
-}
+VIEWS.deaths = function (view) {
+  view.append(h('div', { class: 'bar-row' }, rangeChips('deathRange', 'var(--death)')));
+  const from = since(S.deathRange);
+  const list = S.data.deaths.filter((d) => d.t >= from);
+  if (!list.length) { view.append(slab('Tode', { accent: 'var(--death)' }, empty('Kein Tod ' + RANGE_TEXT[S.deathRange] + ' – sauber!'))); return; }
+  const causes = countBy(list, (d) => d.c);
+  const who = countBy(list, (d) => d.p);
+  const days = new Set(list.map((d) => dayStart(d.t))).size;
+  const lastD = list[list.length - 1];
+  view.append(slab(null, { accent: 'var(--death)' }, h('div', { class: 'stats' },
+    stat('Tode', nf0.format(list.length), days > 1 ? 'Schnitt ' + nf(list.length / days, 1) + ' pro Tag' : null, '✝︎', 'var(--death)'),
+    stat('Häufigste Ursache', causes[0].k, causes[0].n + '×'),
+    stat('Am häufigsten', who[0].k, plural(who[0].n, 'Tod', 'Tode')),
+    stat('Letzter Tod', lastD.p, lastD.c + ', ' + ago(Date.now() - lastD.t)))));
+  const hourBox = h('div');
+  view.append(h('div', { class: 'cols' },
+    slab('Ursachen', { accent: 'var(--death)' }, rankList(causes.slice(0, 12).map((x) => ({ name: x.k, value: x.n, text: x.n + '×' })), { color: 'var(--bad)' })),
+    h('div', { class: 'stack' },
+      slab('Je Spieler', null, rankList(who.map((x) => ({ name: x.k, dot: pColor(x.k), value: x.n, text: x.n + '×' })), { color: 'var(--death)' })),
+      slab('Nach Uhrzeit', null, hourBox)),
+    slab('Letzte Tode', null, byDay(list.slice(-12).reverse()).map(([d, items]) => [h('div', { class: 'day' }, dayName(d)), deathList(items, true)]))));
+  later(hourBox, (w) => columnChart(hourBuckets(list.map((d) => d.t), 'var(--death)'), { height: 130, label: 'Tode nach Uhrzeit', fmt: (v) => nf0.format(v), valueText: (v) => plural(v, 'Tod', 'Tode') }, w));
+};
 
-function lootList(entries, withDay) {
-  const ul = h('ul', { class: 'list' });
-  for (const e of entries) {
-    const k = KIND[e.k];
-    const sub = [e.p, e.d].filter(Boolean).join(' · ');
-    const amt = e.a >= 0 && (e.c === '$' || e.c === 'c') ? h('span', { style: e.c === 'c' ? 'color:var(--cubit)' : null }, '+' + amount(e.a, e.c)) : h('span', { class: 'small muted lbl' }, k.label);
-    ul.append(h('li', { class: e.k === 'L' ? 'leg' : null },
-      timeCell(e.t, withDay),
-      h('span', { class: 'main' }, h('b', null, h('span', { class: 'kind', style: 'color:' + k.color, title: k.label, 'aria-label': k.label }, k.sym), e.i), h('span', null, sub)),
-      h('span', { class: 'amt' }, amt)));
-  }
-  return ul;
-}
+// ------------------------------------------------------------ Loot Log
 
-function renderLoot(view) {
-  const kinds = [['all', 'Alle'], ['B', 'Boss-Loot'], ['L', 'Legendär'], ['D', 'Drops'], ['G', 'Verlosungen'], ['A', 'Auktionen']];
+VIEWS.loot = function (view) {
+  const kinds = [['all', 'Alle'], ['B', '☠︎ Boss'], ['L', '♛ Legendär'], ['D', '★ Drops'], ['G', '✦ Verlosungen'], ['A', '$ Verkäufe']];
   const select = h('select', { 'aria-label': 'Spieler', onchange: (ev) => { S.lootPlayer = ev.target.value; S.lootLimit = 150; render(); } },
     h('option', { value: '' }, 'Alle Spieler'),
     S.data.players.map((p) => h('option', { value: p, selected: p === S.lootPlayer ? true : null }, p)));
-  const search = h('input', { type: 'search', placeholder: 'Item suchen', value: S.lootQuery, 'aria-label': 'Item suchen' });
+  const search = h('input', { type: 'search', placeholder: 'Item, Boss oder Mob suchen', value: S.lootQuery, 'aria-label': 'Suchen' });
+  const listBox = slab(null, { accent: 'var(--sale)' });
   search.addEventListener('input', () => { S.lootQuery = search.value; S.lootLimit = 150; renderLootList(listBox); });
-  view.append(h('div', { class: 'row' }, chips(kinds, S.lootKind, (v) => { S.lootKind = v; S.lootLimit = 150; render(); }, 'var(--loot)'), select, search));
-  const listBox = h('section', { class: 'panel accent', style: '--accent:var(--loot)' });
+  view.append(h('div', { class: 'bar-row' }, chips(kinds, S.lootKind, (v) => { S.lootKind = v; S.lootLimit = 150; render(); }, 'var(--sale)', 'Art'), select, search,
+    h('button', { class: 'btn quiet', type: 'button', onclick: () => {
+      const rows = [['Zeit', 'Art', 'Spieler', 'Item', 'Zusatz', 'Betrag', 'Währung']];
+      for (const e of lootFiltered()) rows.push([new Date(e.t).toLocaleString('de-DE'), KIND[e.k].label, e.p, e.i, e.d, e.a > 0 ? String(e.a).replace('.', ',') : '', e.a > 0 ? (CUR[e.c] || {}).name || e.c : '']);
+      csvDownload('mana-manager-loot.csv', rows);
+    } }, 'Als CSV speichern')));
   view.append(listBox);
   renderLootList(listBox);
+};
+
+function lootFiltered() {
+  const q = S.lootQuery.trim().toLowerCase();
+  return S.data.loot.filter((e) => (S.lootKind === 'all' || e.k === S.lootKind)
+    && (!S.lootPlayer || same(e.p, S.lootPlayer))
+    && (!q || e.i.toLowerCase().includes(q) || e.d.toLowerCase().includes(q))).reverse();
 }
 
 function renderLootList(box) {
-  const q = S.lootQuery.trim().toLowerCase();
-  const all = S.data.loot.filter((e) => (S.lootKind === 'all' || e.k === S.lootKind)
-    && (!S.lootPlayer || e.p.toLowerCase() === S.lootPlayer.toLowerCase())
-    && (!q || e.i.toLowerCase().includes(q) || e.d.toLowerCase().includes(q))).reverse();
+  const all = lootFiltered();
   let money$ = 0, cub = 0;
   for (const e of all) if (e.a > 0) { if (e.c === '$') money$ += e.a; else if (e.c === 'c') cub += e.a; }
   box.replaceChildren(h('div', { class: 'small muted', style: 'margin-bottom:6px' },
-    nf0.format(all.length) + (all.length === 1 ? ' Eintrag' : ' Einträge') + (money$ ? ' · +' + money(money$) : '') + (cub ? ' · +' + cubits(cub) : '')));
-  if (!all.length) { box.append(h('p', { class: 'muted' }, 'Keine Einträge für diesen Filter.')); return; }
-  let day = null, chunk = [];
-  const flush = () => { if (chunk.length) { box.append(h('div', { class: 'day' }, dayName(chunk[0].t)), lootList(chunk, true)); chunk = []; } };
-  for (const e of all.slice(0, S.lootLimit)) {
-    const d = dayStart(e.t);
-    if (d !== day) { flush(); day = d; }
-    chunk.push(e);
-  }
-  flush();
+    plural(all.length, 'Eintrag', 'Einträge') + (money$ ? ', zusammen +' + money(money$) : '') + (cub ? (money$ ? ' und +' : ', zusammen +') + cubits(cub) : '')));
+  if (!all.length) { box.append(empty('Keine Einträge für diesen Filter.')); return; }
+  for (const [d, items] of byDay(all.slice(0, S.lootLimit))) box.append(h('div', { class: 'day' }, dayName(d)), lootList(items, true));
   if (all.length > S.lootLimit) {
-    box.append(h('button', { class: 'btn', type: 'button', style: 'margin-top:12px', onclick: () => { S.lootLimit += 300; renderLootList(box); } }, 'Ältere anzeigen'));
+    box.append(h('button', { class: 'btn', type: 'button', style: 'margin-top:14px', onclick: () => { S.lootLimit += 300; renderLootList(box); } }, 'Ältere anzeigen'));
   }
 }
 
@@ -1194,7 +1967,6 @@ function renderLootList(box) {
 function showGate(msg) {
   document.getElementById('gate').hidden = false;
   document.getElementById('app').hidden = true;
-  document.getElementById('meta').hidden = true;
   const e = document.getElementById('gate-error');
   e.hidden = !msg;
   e.textContent = msg || '';
@@ -1210,8 +1982,8 @@ async function open(codeStr, remember) {
   document.getElementById('gate').hidden = true;
   document.getElementById('app').hidden = false;
   loadCache();
-  renderTabs();
-  updateMeta();
+  renderNav();
+  updateStatus();
   await refresh(true);
 }
 
@@ -1219,7 +1991,7 @@ document.getElementById('gate-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
   open(document.getElementById('gate-code').value, document.getElementById('gate-remember').checked);
 });
-document.getElementById('reload').addEventListener('click', () => refresh(false));
+document.getElementById('brand').addEventListener('click', (ev) => { ev.preventDefault(); go('overview'); });
 document.getElementById('forget').addEventListener('click', () => {
   if (S.code) store.del('mm-cache:' + S.code.gistId);
   store.del('mm-code');
@@ -1228,21 +2000,21 @@ document.getElementById('forget').addEventListener('click', () => {
 });
 document.getElementById('copy-link').addEventListener('click', async (ev) => {
   const url = location.origin + location.pathname + location.search + '#' + S.codeStr;
-  try { await navigator.clipboard.writeText(url); ev.target.textContent = 'Link kopiert – nur ans Team geben'; }
+  const btn = ev.currentTarget;
+  try { await navigator.clipboard.writeText(url); btn.textContent = 'Kopiert – nur ans Team geben'; }
   catch (e) { prompt('Link mit Code (nur ans Team geben):', url); }
-  setTimeout(() => { ev.target.textContent = 'Link mit Code kopieren'; }, 4000);
+  setTimeout(() => { btn.textContent = 'Link mit Code kopieren'; }, 4000);
 });
-// Nur bei geänderter Breite neu zeichnen: Die Handy-Tastatur ändert nur die Höhe und soll das Suchfeld nicht zurücksetzen.
+// Mit dem Fenster mitwachsen: Ändert sich die Breite, wird neu gezeichnet (die Handy-Tastatur ändert nur die Höhe)
 let resizeTimer = 0;
-let lastWidth = innerWidth;
-addEventListener('resize', () => {
-  if (innerWidth === lastWidth) return;
-  lastWidth = innerWidth;
+new ResizeObserver(() => {
+  const w = document.getElementById('view').clientWidth;
+  if (!S.data || Math.abs(w - renderedWidth) < 2) return;
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(render, 200);
-});
+  resizeTimer = setTimeout(() => { const y = scrollY; render(); scrollTo({ top: y }); }, 120);
+}).observe(document.getElementById('view'));
 setInterval(() => { if (S.code && !document.hidden && Date.now() - S.loadedAt > 60000) refresh(false); }, 15000);
-setInterval(updateMeta, 20000);
+setInterval(updateStatus, 20000);
 
 (function start() {
   if (!window.crypto || !crypto.subtle) {
