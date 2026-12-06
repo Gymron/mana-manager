@@ -376,6 +376,10 @@ tr.detail > td { background: rgba(7, 6, 26, 0.45); padding: 12px 10px 14px; }
 .console .lv-err .s { color: var(--bad); }
 .console .lv-err .x { color: #ffc6cd; }
 .console li.lv-err { background: rgba(255, 107, 122, 0.08); }
+.console .lv-join .s, .console .lv-join .x { color: var(--good); }
+.console .lv-leave .s, .console .lv-leave .x { color: var(--text-2); }
+.console .lv-lost .s, .console .lv-lost .x { color: #ffb38a; }
+.lines { display: inline-flex; align-items: center; gap: 8px; color: var(--text-3); font-size: 0.86rem; }
 @media (max-width: 640px) {
   .console li { grid-template-columns: auto minmax(0, 1fr) auto; padding: 4px 10px; }
   .console .t { text-align: left; }
@@ -684,7 +688,7 @@ const S = {
   deathRange: '30d',
   lootKind: 'all', lootPlayer: '', lootQuery: '', lootLimit: 150,
   weekOffset: 0,
-  conLevel: 'all', conClient: '', conArea: '', conQuery: '', conLimit: 300,
+  conLevel: 'all', conClient: '', conArea: '', conQuery: '', conLines: +store.get('mm-con-lines') || 200,
   live: null,
   cache: { months: {}, team: {} },
 };
@@ -966,6 +970,8 @@ const L = {
   fb: null, topics: {}, since: {}, ok: false, err: '', at: 0, busy: false,
   roster: new Map(), stats: new Map(), loot: new Map(), deaths: new Map(), flips: new Map(),
   logs: new Map(), clients: new Map(), wasOk: null,
+  // Online-Meldungen je Spieler (Zeit, on/off) für Join/Leave in der Konsole; Verlauf einmal 12 h zurück holen
+  presence: new Map(), presenceHistory: false,
 };
 
 /** Eigene Zeile der Webseite in der Konsole (gleiche Zeilen innerhalb von 30 Minuten werden zusammengefasst). */
@@ -1028,7 +1034,10 @@ async function livePoll() {
   try {
     for (const k of LIVE_KINDS) {
       if (k.only && !k.only()) continue;
-      const start = L.since[k.kind] ? L.since[k.kind] - 2 * 60000 : now - k.back;
+      let start = L.since[k.kind] ? L.since[k.kind] - 2 * 60000 : now - k.back;
+      // Konsole offen: einmal die Online-Meldungen der letzten 12 h holen (für Join/Leave)
+      const history = k.kind === 'roster' && S.tab === 'console' && !L.presenceHistory;
+      if (history) start = Math.min(start, now - 12 * HOUR);
       const list = await fbList(L.topics[k.kind], start);
       L.since[k.kind] = now;
       for (const x of list) {
@@ -1037,7 +1046,9 @@ async function livePoll() {
         if (!o || typeof o !== 'object') continue;
         if (k.kind === 'log') { if (logTake(o, x.t)) logChanged = true; } else if (liveTake(k.kind, o, x.t)) changed = true;
       }
+      if (history) L.presenceHistory = true;
     }
+    if (derivePresence()) logChanged = true;
     const old = now - LIVE_KEEP_MS;
     for (const map of [L.loot, L.deaths, L.flips]) for (const [key, v] of map) if (v.t < old) map.delete(key);
     L.ok = true;
@@ -1068,6 +1079,16 @@ function liveTake(kind, o, t) {
   if (kind === 'roster') {
     if (typeof o.n !== 'string' || !PLAYER_NAME.test(o.n)) return false;
     const key = o.n.toLowerCase();
+    if (o.on === true || o.on === false) {
+      const evs = L.presence.get(key) || [];
+      const at0 = Math.min(t, now);
+      if (!evs.some((e) => e.t === at0 && e.on === o.on)) {
+        evs.push({ n: o.n, t: at0, on: o.on, hb: +o.hb > 0 ? Math.min(+o.hb, 6 * 3600) * 1000 : 0, bye: o.bye === true });
+        evs.sort((a, b) => a.t - b.t);
+        while (evs.length > 600) evs.shift();
+        L.presence.set(key, evs);
+      }
+    }
     const r = L.roster.get(key) || { n: o.n, on: 0, off: 0, v: '', seen: 0, hb: 0 };
     const before = r.on + '|' + r.off + '|' + r.v;
     const at = Math.min(t, now);
@@ -1156,9 +1177,41 @@ function logTake(o, t) {
     L.logs.set(k, { n: o.n, first, last: Math.min(last, now + 60000), lvl, area, text, count });
     changed = true;
   }
-  if (L.logs.size > 4000) {
-    const keep = [...L.logs.entries()].sort((a, b) => b[1].last - a[1].last).slice(0, 3000);
+  if (L.logs.size > 12000) {
+    const keep = [...L.logs.entries()].sort((a, b) => b[1].last - a[1].last).slice(0, 10000);
     L.logs = new Map(keep);
+  }
+  return changed;
+}
+
+/**
+ * Join/Leave für die Konsole aus den Online-Meldungen (ab Mod 1.38.0): Server betreten, verlassen, Spiel beendet –
+ * und "keine Meldung mehr", wenn die nächste Meldung überfällig ist (Absturz, Internet weg).
+ */
+function derivePresence() {
+  const now = Date.now();
+  let changed = false;
+  const add = (ev, kind, t, text) => {
+    const k = 'presence|' + ev.n.toLowerCase() + '|' + kind + '|' + t;
+    if (L.logs.has(k)) return;
+    L.logs.set(k, { n: ev.n, first: t, last: t, lvl: kind, area: 'team', text, count: 1, presence: true });
+    changed = true;
+  };
+  for (const evs of L.presence.values()) {
+    let prev = null;
+    for (const ev of evs) {
+      if (ev.on) {
+        const gap = prev && prev.on && ev.t - prev.t > onlineFor(prev.hb);
+        if (gap) add(prev, 'lost', prev.t + onlineFor(prev.hb), 'keine Meldung mehr – Verbindung weg oder Spiel abgestürzt');
+        if (prev && (!prev.on || gap)) add(ev, 'join', ev.t, 'ist dem Server beigetreten');
+      } else if (prev && prev.on) {
+        add(ev, 'leave', ev.t, ev.bye ? 'hat das Spiel beendet' : 'hat den Server verlassen');
+      }
+      prev = ev;
+    }
+    if (prev && prev.on && now - prev.t > onlineFor(prev.hb)) {
+      add(prev, 'lost', prev.t + onlineFor(prev.hb), 'keine Meldung mehr – Verbindung weg oder Spiel abgestürzt');
+    }
   }
   return changed;
 }
@@ -2106,7 +2159,12 @@ const CON_AREAS = {
   gist: ['Gist', 'var(--gold)'], team: ['Team', 'var(--p1)'], teilen: ['Teilen', 'var(--sale)'], stats: ['/stats', 'var(--mana)'],
   firebase: ['Firebase', 'var(--cubit)'], ntfy: ['ntfy', 'var(--text-2)'], abgleich: ['Nachliefern', 'var(--drop)'],
 };
-const CON_LEVELS = { ok: ['✔︎', 'erfolgreich'], info: ['•', 'Hinweis'], warn: ['⚠︎', 'Warnung'], err: ['✖︎', 'Fehler'] };
+const CON_LEVELS = {
+  ok: ['✔︎', 'erfolgreich'], info: ['•', 'Hinweis'], warn: ['⚠︎', 'Warnung'], err: ['✖︎', 'Fehler'],
+  join: ['▶︎', 'Server betreten'], leave: ['◀︎', 'Server verlassen'], lost: ['◌', 'keine Meldung mehr'],
+};
+const CON_LINES = [[50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1.000'], [100000, 'alle']];
+const conPresence = (e) => e.lvl === 'join' || e.lvl === 'leave' || e.lvl === 'lost';
 const conColor = (name) => (name === 'Webseite' ? 'var(--mana-hi)' : S.data ? pColor(name) : 'var(--text-3)');
 const conBad = (e) => e.lvl === 'warn' || e.lvl === 'err';
 
@@ -2133,7 +2191,7 @@ function consoleClients() {
 
 function clientTile(c) {
   const sel = same(S.conClient, c.n);
-  const toggle = () => { S.conClient = sel ? '' : c.n; S.conLimit = 300; render(); };
+  const toggle = () => { S.conClient = sel ? '' : c.n; render(); };
   const status = !c.sends
     ? h('div', { class: 'muted small', style: 'margin-top:6px' }, 'Schickt kein Protokoll – braucht Mod 1.39.0 und Firebase')
     : c.lastBad
@@ -2170,7 +2228,7 @@ function consoleEntries() {
   return [...L.logs.values()].filter((e) =>
     (!S.conClient || same(e.n, S.conClient))
     && (!S.conArea || e.area === S.conArea)
-    && (S.conLevel === 'all' || (S.conLevel === 'bad' ? conBad(e) : !conBad(e)))
+    && (S.conLevel === 'all' || (S.conLevel === 'bad' ? conBad(e) : S.conLevel === 'presence' ? conPresence(e) : !conBad(e) && !conPresence(e)))
     && (!q || (e.text + ' ' + e.n + ' ' + e.area).toLowerCase().includes(q)))
     .sort((a, b) => b.last - a.last);
 }
@@ -2179,8 +2237,8 @@ let consoleParts = null;
 function renderConsoleParts() {
   if (!consoleParts) return;
   const list = consoleEntries();
-  // wie eine echte Konsole: älteste oben, neueste unten – angezeigt werden die neuesten S.conLimit Zeilen
-  const shown = list.slice(0, S.conLimit).reverse();
+  // wie eine echte Konsole: älteste oben, neueste unten – angezeigt werden die neuesten S.conLines Zeilen
+  const shown = list.slice(0, S.conLines).reverse();
   consoleParts.count.textContent = (list.length === L.logs.size ? plural(list.length, 'Zeile', 'Zeilen') : nf0.format(list.length) + ' von ' + plural(L.logs.size, 'Zeile', 'Zeilen'))
     + (list.length > 1 ? ' · neueste unten' : '');
   // stand man unten (bei den neuesten), bleibt man nach neuen Zeilen unten
@@ -2188,8 +2246,8 @@ function renderConsoleParts() {
   const stick = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 40;
   const keepTop = old ? old.scrollTop : 0;
   consoleParts.list.replaceChildren(...[
-    list.length > shown.length ? h('button', { class: 'btn quiet', type: 'button', style: 'margin-bottom:10px', onclick: () => { S.conLimit += 300; renderConsoleParts(); } },
-      'Ältere zeigen (' + nf0.format(list.length - shown.length) + ')') : null,
+    list.length > shown.length ? h('p', { class: 'small muted', style: 'margin:0 0 8px' },
+      plural(list.length - shown.length, 'ältere Zeile', 'ältere Zeilen') + ' ausgeblendet – mehr unter „Zeilen“') : null,
     shown.length ? h('ol', { class: 'console', 'aria-live': 'polite' }, shown.map(consoleLine))
       : empty(L.logs.size ? 'Nichts passt zum Filter.' : 'Noch keine Meldungen.')].filter(Boolean));
   const ol = consoleParts.list.querySelector('.console');
@@ -2209,14 +2267,17 @@ VIEWS.console = function (view) {
     !L.fb ? h('p', { class: 'empty small', style: 'margin-top:12px' },
       'Die Konsole zeigt, was jeder Client abgleicht und was schiefgeht. Dafür trägt der Teilen-Account Firebase ein (/infsync firebase <Adresse>), und die Clients brauchen Mod 1.39.0. Ohne Firebase stehen hier nur die Abrufe dieser Webseite.') : null));
 
-  const areas = h('select', { 'aria-label': 'Bereich', onchange: (ev) => { S.conArea = ev.target.value; S.conLimit = 300; renderConsoleParts(); } },
+  const areas = h('select', { 'aria-label': 'Bereich', onchange: (ev) => { S.conArea = ev.target.value; renderConsoleParts(); } },
     h('option', { value: '' }, 'Alle Bereiche'),
     Object.entries(CON_AREAS).map(([k, [l]]) => h('option', { value: k, selected: k === S.conArea ? true : null }, l)));
   const search = h('input', { type: 'search', placeholder: 'In Meldungen suchen', value: S.conQuery, 'aria-label': 'In Meldungen suchen' });
-  search.addEventListener('input', () => { S.conQuery = search.value; S.conLimit = 300; renderConsoleParts(); });
+  search.addEventListener('input', () => { S.conQuery = search.value; renderConsoleParts(); });
+  const lines = h('label', { class: 'lines' }, 'Zeilen',
+    h('select', { 'aria-label': 'Wie viele Zeilen die Konsole zeigt', onchange: (ev) => { S.conLines = +ev.target.value; store.set('mm-con-lines', String(S.conLines)); renderConsoleParts(); } },
+      CON_LINES.map(([v, l]) => h('option', { value: String(v), selected: v === S.conLines ? true : null }, l))));
   view.append(h('div', { class: 'bar-row' },
-    chips([['all', 'Alles'], ['bad', 'Fehler & Warnungen'], ['good', 'Erfolgreich']], S.conLevel, (v) => { S.conLevel = v; S.conLimit = 300; render(); }, 'var(--bad)', 'Art'),
-    areas, search,
+    chips([['all', 'Alles'], ['bad', 'Fehler & Warnungen'], ['good', 'Erfolgreich'], ['presence', 'Join & Leave']], S.conLevel, (v) => { S.conLevel = v; render(); }, 'var(--bad)', 'Art'),
+    areas, search, lines,
     S.conClient ? h('button', { class: 'btn quiet', type: 'button', onclick: () => { S.conClient = ''; render(); } }, 'Nur ' + S.conClient + ' ✕') : null));
 
   const count = h('span', { class: 'hint' });
@@ -2842,8 +2903,9 @@ async function open(codeStr, remember) {
   S.code = code;
   S.key = await crypto.subtle.importKey('raw', code.key, { name: 'AES-GCM' }, false, ['decrypt']);
   L.fb = null;
-  for (const m of [L.roster, L.stats, L.loot, L.deaths, L.flips, L.logs, L.clients]) m.clear();
+  for (const m of [L.roster, L.stats, L.loot, L.deaths, L.flips, L.logs, L.clients, L.presence]) m.clear();
   L.wasOk = null;
+  L.presenceHistory = false;
   if (remember) store.set('mm-code', S.codeStr);
   document.getElementById('gate').hidden = true;
   document.getElementById('app').hidden = false;
