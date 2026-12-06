@@ -346,6 +346,41 @@ tr.detail > td { background: rgba(7, 6, 26, 0.45); padding: 12px 10px 14px; }
 
 /* Team-Status */
 .online-n { color: var(--good); font-weight: 700; }
+/* Konsole */
+.clients { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.client { background: rgb(14, 12, 35); padding: 10px 12px 12px; border: 0; color: inherit; text-align: left; cursor: pointer; width: 100%; min-width: 0;
+  box-shadow: inset 0 3px 0 var(--c), inset 0 0 0 1px var(--edge); font: inherit; }
+.client:hover { background: rgb(22, 19, 50); }
+.client[aria-pressed="true"] { box-shadow: inset 0 3px 0 var(--c), inset 0 0 0 2px var(--mana-hi); }
+.client .top { display: flex; gap: 10px; align-items: center; }
+.client .name { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.client .badn { background: var(--bad); color: #1a0a10; font-size: 0.72rem; font-weight: 700; padding: 0 6px; line-height: 1.5; }
+.client .meta { color: var(--text-3); font-size: 0.8rem; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.client .err { color: var(--bad); font-size: 0.82rem; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.client .fine { color: var(--good); font-size: 0.82rem; margin-top: 6px; }
+.glow > .client { background: rgb(14, 12, 35); }
+.console { list-style: none; margin: 0; padding: 6px 0; background: #08071a; box-shadow: inset 0 0 0 1px var(--edge);
+  font: 0.82rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; max-height: 72vh; overflow: auto; }
+.console li { display: grid; grid-template-columns: 15ch 14ch 11ch minmax(0, 1fr); gap: 0 12px; padding: 2px 14px; align-items: baseline; }
+.console li:nth-child(even) { background: rgba(255, 255, 255, 0.025); }
+.console .t { color: var(--text-3); white-space: nowrap; text-align: right; }
+.console .c { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+.console .c i { display: inline-block; width: 7px; height: 7px; background: var(--c); margin-right: 7px; vertical-align: 1px; }
+.console .a { color: var(--ac); white-space: nowrap; }
+.console .x { color: var(--text); overflow-wrap: anywhere; }
+.console .n { color: var(--text-3); margin-left: 8px; }
+.console .lv-ok .s { color: var(--good); }
+.console .lv-info .s { color: var(--mana); }
+.console .lv-warn .s { color: var(--gold); }
+.console .lv-warn .x { color: #ffe3a3; }
+.console .lv-err .s { color: var(--bad); }
+.console .lv-err .x { color: #ffc6cd; }
+.console li.lv-err { background: rgba(255, 107, 122, 0.08); }
+@media (max-width: 640px) {
+  .console li { grid-template-columns: auto minmax(0, 1fr) auto; padding: 4px 10px; }
+  .console .t { text-align: left; }
+  .console .x { grid-column: 1 / -1; }
+}
 /* Schein ums Spieler-Feld: grün = online, rot = offline (nur wenn ein Online-Status bekannt ist).
    drop-shadow auf einer Hülle folgt den Pixel-Ecken der Karte (box-shadow würde vom clip-path abgeschnitten). */
 .glow.on, .who.lit.on { --g: rgba(91, 227, 138, 1); --g2: rgba(91, 227, 138, 0.7); }
@@ -649,6 +684,7 @@ const S = {
   deathRange: '30d',
   lootKind: 'all', lootPlayer: '', lootQuery: '', lootLimit: 150,
   weekOffset: 0,
+  conLevel: 'all', conClient: '', conArea: '', conQuery: '', conLimit: 300,
   live: null,
   cache: { months: {}, team: {} },
 };
@@ -759,6 +795,7 @@ async function refresh(first) {
       if (first) prog.textContent = 'Lade Daten … ' + done + ' von ' + jobs.length;
     });
     if (jobs.length) saveCache();
+    webLog('ok', 'gist', jobs.length ? 'Gist geladen: ' + plural(jobs.length, 'Datei', 'Dateien') + ' neu' : 'Gist abgeglichen');
     S.data = buildData();
     S.loadedAt = Date.now();
     err.hidden = true;
@@ -767,6 +804,7 @@ async function refresh(first) {
   } catch (e) {
     err.hidden = false;
     err.textContent = e.message || String(e);
+    webLog('err', 'gist', 'Laden fehlgeschlagen: ' + (e.message || String(e)));
   } finally {
     S.loading = false;
     prog.hidden = true;
@@ -920,12 +958,32 @@ const LIVE_KINDS = [
   { kind: 'roster', label: 'roster', prefix: 'it', aad: 'it-roster', back: 20 * 60000 },
   { kind: 'stats', label: 'stats', prefix: 'it', aad: 'it-stats', back: 6 * HOUR },
   { kind: 'events', label: 'events', prefix: 'ie', aad: 'it-event', back: 6 * HOUR },
+  // Protokolle der Clients (ab Mod 1.39.0) – nur abholen, solange die Konsole offen ist
+  { kind: 'log', label: 'log', prefix: 'it', aad: 'it-log', back: 12 * HOUR, only: () => S.tab === 'console' },
 ];
 const PLAYER_NAME = /^[A-Za-z0-9_]{3,16}$/;
 const L = {
   fb: null, topics: {}, since: {}, ok: false, err: '', at: 0, busy: false,
   roster: new Map(), stats: new Map(), loot: new Map(), deaths: new Map(), flips: new Map(),
+  logs: new Map(), clients: new Map(), wasOk: null,
 };
+
+/** Eigene Zeile der Webseite in der Konsole (gleiche Zeilen innerhalb von 30 Minuten werden zusammengefasst). */
+function webLog(lvl, area, text) {
+  const now = Date.now();
+  for (const [k, e] of L.logs) {
+    if (e.web && e.lvl === lvl && e.area === area && e.text === text && now - e.last < 30 * 60000) {
+      L.logs.delete(k);
+      e.last = now;
+      e.count++;
+      L.logs.set(k, e);
+      if (typeof refreshConsole === 'function') refreshConsole();
+      return;
+    }
+  }
+  L.logs.set('Webseite|' + now + '|' + area + '|' + text, { n: 'Webseite', web: true, first: now, last: now, lvl, area, text, count: 1 });
+  if (typeof refreshConsole === 'function') refreshConsole();
+}
 function liveOk() { return !!(L.fb && L.ok && Date.now() - L.at < 3 * LIVE_POLL_MS + 30000); }
 
 async function liveTopic(label, prefix) {
@@ -965,16 +1023,19 @@ async function livePoll() {
   if (!L.fb || L.busy || document.hidden || !S.key) return;
   L.busy = true;
   let changed = false;
+  let logChanged = false;
   const now = Date.now();
   try {
     for (const k of LIVE_KINDS) {
+      if (k.only && !k.only()) continue;
       const start = L.since[k.kind] ? L.since[k.kind] - 2 * 60000 : now - k.back;
       const list = await fbList(L.topics[k.kind], start);
       L.since[k.kind] = now;
       for (const x of list) {
         let o = null;
         try { o = await decrypt(k.aad, x.m); } catch (e) { o = null; } // fremd oder Verbindungstest ("ping")
-        if (o && typeof o === 'object' && liveTake(k.kind, o, x.t)) changed = true;
+        if (!o || typeof o !== 'object') continue;
+        if (k.kind === 'log') { if (logTake(o, x.t)) logChanged = true; } else if (liveTake(k.kind, o, x.t)) changed = true;
       }
     }
     const old = now - LIVE_KEEP_MS;
@@ -982,15 +1043,21 @@ async function livePoll() {
     L.ok = true;
     L.err = '';
     L.at = Date.now();
+    if (L.wasOk !== true) webLog('ok', 'firebase', 'Firebase verbunden – Team-Nachrichten live');
+    L.wasOk = true;
   } catch (e) {
     L.ok = false;
     L.err = e.message || String(e);
+    if (L.wasOk !== false) webLog('err', 'firebase', 'Firebase nicht erreichbar: ' + L.err);
+    L.wasOk = false;
   } finally {
     L.busy = false;
   }
   if (changed && S.data) {
     S.data = buildData();
     render();
+  } else if (logChanged) {
+    refreshConsole();
   }
   updateStatus();
 }
@@ -1063,6 +1130,38 @@ function liveTake(kind, o, t) {
 const lootKey = (e) => e.p.toLowerCase() + '|' + e.k + '|' + Math.round(e.t / 1000);
 const deathKey = (e) => e.p.toLowerCase() + '|' + Math.round(e.t / 1000);
 const flipKey = (e) => e.p.toLowerCase() + '|' + Math.round(e.t / 1000) + '|' + (e.w ? 1 : 0) + '|' + e.a + '|' + e.c;
+
+/** Protokoll eines Clients (Mod ab 1.39.0): {n, v, route, t, e: [[erstes, letztes, Art, Bereich, Text, Anzahl], …]} */
+function logTake(o, t) {
+  if (typeof o.n !== 'string' || !PLAYER_NAME.test(o.n) || !Array.isArray(o.e)) return false;
+  const now = Date.now();
+  const key = o.n.toLowerCase();
+  const c = L.clients.get(key) || { n: o.n, v: '', route: '', at: 0 };
+  if (typeof o.v === 'string') c.v = o.v.slice(0, 20);
+  if (typeof o.route === 'string' && Math.min(t, now) >= c.at) c.route = o.route.slice(0, 60);
+  c.at = Math.max(c.at, Math.min(t, now));
+  L.clients.set(key, c);
+  let changed = false;
+  for (const x of o.e) {
+    if (!Array.isArray(x) || x.length < 6) continue;
+    const first = +x[0], last = +x[1];
+    if (!(first > 0) || !(last >= first)) continue;
+    const lvl = ['ok', 'info', 'warn', 'err'].includes(x[2]) ? x[2] : 'info';
+    const area = String(x[3]).slice(0, 20);
+    const text = String(x[4]).slice(0, 200);
+    const count = Math.max(1, Math.min(1e6, +x[5] || 1));
+    const k = key + '|' + first + '|' + area + '|' + text;
+    const cur = L.logs.get(k);
+    if (cur && cur.last >= last && cur.count >= count) continue;
+    L.logs.set(k, { n: o.n, first, last: Math.min(last, now + 60000), lvl, area, text, count });
+    changed = true;
+  }
+  if (L.logs.size > 4000) {
+    const keep = [...L.logs.entries()].sort((a, b) => b[1].last - a[1].last).slice(0, 3000);
+    L.logs = new Map(keep);
+  }
+  return changed;
+}
 
 /** Was live kam und (noch) nicht im Team-Stand des Gists steht, dazunehmen. */
 function mergeLive(loot, deaths, flips) {
@@ -1706,6 +1805,7 @@ const TABS = [
   ['flips', 'Coinflips', '◎', 'var(--cubit)'],
   ['deaths', 'Tode', '✝︎', 'var(--death)'],
   ['loot', 'Loot Log', '≡', 'var(--text-2)'],
+  ['console', 'Konsole', '›', 'var(--mana-hi)'],
 ];
 const VIEWS = {};
 
@@ -1975,6 +2075,7 @@ function go(tab) {
   S.tab = tab;
   store.set('mm-tab', tab);
   render();
+  if (tab === 'console' && L.fb && !L.busy) livePoll();
   const view = document.getElementById('view');
   if (view.getBoundingClientRect().top < 0) scrollTo({ top: 0 });
 }
@@ -1989,7 +2090,7 @@ function renderNav() {
 let renderedWidth = 0;
 function render() {
   renderNav();
-  if (!S.data) return;
+  if (!S.data && S.tab !== 'console') return; // die Konsole geht auch, wenn das Laden scheitert
   const view = document.getElementById('view');
   hideTip();
   const fn = VIEWS[S.tab] || VIEWS.overview;
@@ -1998,6 +2099,126 @@ function render() {
   renderedWidth = view.clientWidth;
   fn(frag);
 }
+
+// ------------------------------------------------------------ Konsole
+
+const CON_AREAS = {
+  gist: ['Gist', 'var(--gold)'], team: ['Team', 'var(--p1)'], teilen: ['Teilen', 'var(--sale)'], stats: ['/stats', 'var(--mana)'],
+  firebase: ['Firebase', 'var(--cubit)'], ntfy: ['ntfy', 'var(--text-2)'], abgleich: ['Nachliefern', 'var(--drop)'],
+};
+const CON_LEVELS = { ok: ['✔︎', 'erfolgreich'], info: ['•', 'Hinweis'], warn: ['⚠︎', 'Warnung'], err: ['✖︎', 'Fehler'] };
+const conColor = (name) => (name === 'Webseite' ? 'var(--mana-hi)' : S.data ? pColor(name) : 'var(--text-3)');
+const conBad = (e) => e.lvl === 'warn' || e.lvl === 'err';
+
+/** Alle Clients: wer ein Protokoll schickt, dazu Team-Mitglieder ohne Protokoll, zuletzt diese Webseite */
+function consoleClients() {
+  const out = new Map();
+  for (const c of L.clients.values()) out.set(c.n.toLowerCase(), { n: c.n, v: c.v, route: c.route, at: c.at, sends: true });
+  for (const m of hasTeamStatus() ? teamMembers() : []) {
+    const k = String(m.n).toLowerCase();
+    if (!out.has(k)) out.set(k, { n: String(m.n), v: m.ver || '', route: '', at: 0, sends: false });
+  }
+  const list = [...out.values()].sort((a, b) => byPresence(a.n, b.n));
+  list.push({ n: 'Webseite', web: true, sends: true, at: Date.now() });
+  const day = Date.now() - DAY;
+  for (const c of list) {
+    const mine = [...L.logs.values()].filter((e) => same(e.n, c.n));
+    const bad = mine.filter((e) => conBad(e) && e.last >= day).sort((a, b) => b.last - a.last);
+    c.bad = bad.reduce((n, e) => n + e.count, 0);
+    c.lastBad = bad[0] || null;
+    c.lastAny = mine.reduce((t, e) => Math.max(t, e.last), 0);
+  }
+  return list;
+}
+
+function clientTile(c) {
+  const sel = same(S.conClient, c.n);
+  const toggle = () => { S.conClient = sel ? '' : c.n; S.conLimit = 300; render(); };
+  const status = !c.sends
+    ? h('div', { class: 'muted small', style: 'margin-top:6px' }, 'Schickt kein Protokoll – braucht Mod 1.39.0 und Firebase')
+    : c.lastBad
+      ? h('div', { class: 'err', title: c.lastBad.text }, CON_LEVELS[c.lastBad.lvl][0] + ' ' + c.lastBad.text)
+      : h('div', { class: 'fine' }, '✔︎ keine Fehler in 24 h');
+  const meta = c.web
+    ? [h('span', null, 'dieser Browser'), L.fb ? h('span', null, liveOk() ? 'Firebase verbunden' : 'Firebase gestört') : h('span', null, 'ohne Firebase')]
+    : [c.v ? h('span', null, c.v) : null, c.route ? h('span', null, c.route) : null,
+      c.at ? h('span', null, 'Protokoll ' + ago(Date.now() - c.at)) : null];
+  const tile = h('button', { class: 'client px', type: 'button', 'aria-pressed': String(sel), style: '--c:' + conColor(c.n), onclick: toggle },
+    h('div', { class: 'top' }, c.web ? h('span', { class: 'head', 'aria-hidden': 'true' }, '›') : head(c.n),
+      h('div', { style: 'min-width:0' }, h('div', { class: 'name' }, c.n, c.bad ? h('span', { class: 'badn', title: 'Warnungen und Fehler in 24 h' }, String(c.bad)) : null),
+        c.web || !S.data ? null : h('div', { class: 'small muted', style: 'display:flex;align-items:center' }, presence(c.n, false)))),
+    h('div', { class: 'meta' }, meta), status);
+  return c.web ? tile : glow(c.n, tile);
+}
+
+function consoleLine(e) {
+  const today = dayStart(e.last) === dayStart(Date.now());
+  const tm = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const when = (today ? '' : dateShort(e.last) + ' ') + tm(e.last);
+  const span = e.count > 1 ? 'zuerst ' + (dayStart(e.first) === dayStart(e.last) ? '' : dateShort(e.first) + ' ') + tm(e.first) + ', zuletzt ' + tm(e.last) : null;
+  const [an, ac] = CON_AREAS[e.area] || [e.area || '–', 'var(--text-3)'];
+  return h('li', { class: 'lv-' + e.lvl },
+    h('span', { class: 't', title: span }, when),
+    h('span', { class: 'c' }, h('i', { style: '--c:' + conColor(e.n), 'aria-hidden': 'true' }), e.n),
+    h('span', { class: 'a', style: '--ac:' + ac }, an),
+    h('span', { class: 'x' }, h('span', { class: 's', title: CON_LEVELS[e.lvl][1] }, CON_LEVELS[e.lvl][0]), ' ', e.text,
+      e.count > 1 ? h('span', { class: 'n', title: span }, '×' + nf0.format(e.count)) : null));
+}
+
+function consoleEntries() {
+  const q = S.conQuery.trim().toLowerCase();
+  return [...L.logs.values()].filter((e) =>
+    (!S.conClient || same(e.n, S.conClient))
+    && (!S.conArea || e.area === S.conArea)
+    && (S.conLevel === 'all' || (S.conLevel === 'bad' ? conBad(e) : !conBad(e)))
+    && (!q || (e.text + ' ' + e.n + ' ' + e.area).toLowerCase().includes(q)))
+    .sort((a, b) => b.last - a.last);
+}
+
+let consoleParts = null;
+function renderConsoleParts() {
+  if (!consoleParts) return;
+  const list = consoleEntries();
+  const shown = list.slice(0, S.conLimit);
+  consoleParts.count.textContent = list.length === L.logs.size ? plural(list.length, 'Zeile', 'Zeilen') : nf0.format(list.length) + ' von ' + plural(L.logs.size, 'Zeile', 'Zeilen');
+  consoleParts.list.replaceChildren(...[
+    shown.length ? h('ol', { class: 'console', 'aria-live': 'polite' }, shown.map(consoleLine))
+      : empty(L.logs.size ? 'Nichts passt zum Filter.' : 'Noch keine Meldungen.'),
+    list.length > shown.length ? h('button', { class: 'btn quiet', type: 'button', style: 'margin-top:10px', onclick: () => { S.conLimit += 300; renderConsoleParts(); } },
+      'Ältere zeigen (' + nf0.format(list.length - shown.length) + ')') : null].filter(Boolean));
+  consoleParts.clients.replaceChildren(...consoleClients().map(clientTile));
+}
+/** Neue Meldungen: nur Liste und Clients neu zeichnen (Suchfeld behält den Fokus) */
+function refreshConsole() {
+  if (consoleParts && document.contains(consoleParts.list)) renderConsoleParts();
+}
+
+VIEWS.console = function (view) {
+  const hint = !L.fb ? 'ohne Firebase sieht die Seite nur sich selbst'
+    : liveOk() ? 'Protokolle der Clients aus Firebase · alle 20 s' : 'Firebase gerade nicht erreichbar';
+  const clients = h('div', { class: 'clients' });
+  view.append(slab('Clients', { accent: 'var(--mana-hi)', hint }, clients,
+    !L.fb ? h('p', { class: 'empty small', style: 'margin-top:12px' },
+      'Die Konsole zeigt, was jeder Client abgleicht und was schiefgeht. Dafür trägt der Teilen-Account Firebase ein (/infsync firebase <Adresse>), und die Clients brauchen Mod 1.39.0. Ohne Firebase stehen hier nur die Abrufe dieser Webseite.') : null));
+
+  const areas = h('select', { 'aria-label': 'Bereich', onchange: (ev) => { S.conArea = ev.target.value; S.conLimit = 300; renderConsoleParts(); } },
+    h('option', { value: '' }, 'Alle Bereiche'),
+    Object.entries(CON_AREAS).map(([k, [l]]) => h('option', { value: k, selected: k === S.conArea ? true : null }, l)));
+  const search = h('input', { type: 'search', placeholder: 'In Meldungen suchen', value: S.conQuery, 'aria-label': 'In Meldungen suchen' });
+  search.addEventListener('input', () => { S.conQuery = search.value; S.conLimit = 300; renderConsoleParts(); });
+  view.append(h('div', { class: 'bar-row' },
+    chips([['all', 'Alles'], ['bad', 'Fehler & Warnungen'], ['good', 'Erfolgreich']], S.conLevel, (v) => { S.conLevel = v; S.conLimit = 300; render(); }, 'var(--bad)', 'Art'),
+    areas, search,
+    S.conClient ? h('button', { class: 'btn quiet', type: 'button', onclick: () => { S.conClient = ''; render(); } }, 'Nur ' + S.conClient + ' ✕') : null));
+
+  const count = h('span', { class: 'hint' });
+  const list = h('div');
+  const sec = slab('Konsole', { accent: 'var(--mana-hi)' }, list);
+  sec.querySelector('h2').append(count);
+  view.append(sec);
+  consoleParts = { list, count, clients };
+  renderConsoleParts();
+};
 
 // ------------------------------------------------------------ Übersicht
 
@@ -2613,7 +2834,8 @@ async function open(codeStr, remember) {
   S.code = code;
   S.key = await crypto.subtle.importKey('raw', code.key, { name: 'AES-GCM' }, false, ['decrypt']);
   L.fb = null;
-  for (const m of [L.roster, L.stats, L.loot, L.deaths, L.flips]) m.clear();
+  for (const m of [L.roster, L.stats, L.loot, L.deaths, L.flips, L.logs, L.clients]) m.clear();
+  L.wasOk = null;
   if (remember) store.set('mm-code', S.codeStr);
   document.getElementById('gate').hidden = true;
   document.getElementById('app').hidden = false;
