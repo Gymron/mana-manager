@@ -2180,10 +2180,15 @@ function consoleClients() {
   list.push({ n: 'Webseite', web: true, sends: true, at: Date.now() });
   const day = Date.now() - DAY;
   for (const c of list) {
-    const mine = [...L.logs.values()].filter((e) => same(e.n, c.n));
-    const bad = mine.filter((e) => conBad(e) && e.last >= day).sort((a, b) => b.last - a.last);
-    c.bad = bad.reduce((n, e) => n + e.count, 0);
-    c.lastBad = bad[0] || null;
+    const mine = [...L.logs.values()].filter((e) => same(e.n, c.n) && !e.presence);
+    // eine Warnung gilt als erledigt, sobald danach im selben Bereich wieder etwas geklappt hat
+    const fineAt = new Map();
+    for (const e of mine) if (!conBad(e)) fineAt.set(e.area, Math.max(fineAt.get(e.area) || 0, e.last));
+    const bad = mine.filter((e) => conBad(e) && e.last >= day);
+    const open = bad.filter((e) => !((fineAt.get(e.area) || 0) > e.last)).sort((a, b) => b.last - a.last);
+    c.bad = open.reduce((n, e) => n + e.count, 0);
+    c.lastBad = open[0] || null;
+    c.fixed = bad.length - open.length;
     c.lastAny = mine.reduce((t, e) => Math.max(t, e.last), 0);
   }
   return list;
@@ -2196,14 +2201,14 @@ function clientTile(c) {
     ? h('div', { class: 'muted small', style: 'margin-top:6px' }, 'Schickt kein Protokoll – braucht Mod 1.39.0 und Firebase')
     : c.lastBad
       ? h('div', { class: 'err', title: c.lastBad.text }, CON_LEVELS[c.lastBad.lvl][0] + ' ' + c.lastBad.text)
-      : h('div', { class: 'fine' }, '✔︎ keine Fehler in 24 h');
+      : h('div', { class: 'fine' }, c.fixed ? '✔︎ läuft – ' + plural(c.fixed, 'Meldung', 'Meldungen') + ' in 24 h, inzwischen erledigt' : '✔︎ keine Fehler in 24 h');
   const meta = c.web
     ? [h('span', null, 'dieser Browser'), L.fb ? h('span', null, liveOk() ? 'Firebase verbunden' : 'Firebase gestört') : h('span', null, 'ohne Firebase')]
     : [c.v ? h('span', null, c.v) : null, c.route ? h('span', null, c.route) : null,
       c.at ? h('span', null, 'Protokoll ' + ago(Date.now() - c.at)) : null];
   const tile = h('button', { class: 'client px', type: 'button', 'aria-pressed': String(sel), style: '--c:' + conColor(c.n), onclick: toggle },
     h('div', { class: 'top' }, c.web ? h('span', { class: 'head', 'aria-hidden': 'true' }, '›') : head(c.n),
-      h('div', { style: 'min-width:0' }, h('div', { class: 'name' }, c.n, c.bad ? h('span', { class: 'badn', title: 'Warnungen und Fehler in 24 h' }, String(c.bad)) : null),
+      h('div', { style: 'min-width:0' }, h('div', { class: 'name' }, c.n, c.bad ? h('span', { class: 'badn', title: 'offene Warnungen und Fehler (danach hat im selben Bereich nichts mehr geklappt)' }, String(c.bad)) : null),
         c.web || !S.data ? null : h('div', { class: 'small muted', style: 'display:flex;align-items:center' }, presence(c.n, false)))),
     h('div', { class: 'meta' }, meta), status);
   return c.web ? tile : glow(c.n, tile);
