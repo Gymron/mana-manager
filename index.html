@@ -2179,13 +2179,21 @@ let consoleParts = null;
 function renderConsoleParts() {
   if (!consoleParts) return;
   const list = consoleEntries();
-  const shown = list.slice(0, S.conLimit);
-  consoleParts.count.textContent = list.length === L.logs.size ? plural(list.length, 'Zeile', 'Zeilen') : nf0.format(list.length) + ' von ' + plural(L.logs.size, 'Zeile', 'Zeilen');
+  // wie eine echte Konsole: älteste oben, neueste unten – angezeigt werden die neuesten S.conLimit Zeilen
+  const shown = list.slice(0, S.conLimit).reverse();
+  consoleParts.count.textContent = (list.length === L.logs.size ? plural(list.length, 'Zeile', 'Zeilen') : nf0.format(list.length) + ' von ' + plural(L.logs.size, 'Zeile', 'Zeilen'))
+    + (list.length > 1 ? ' · neueste unten' : '');
+  // stand man unten (bei den neuesten), bleibt man nach neuen Zeilen unten
+  const old = consoleParts.list.querySelector('.console');
+  const stick = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 40;
+  const keepTop = old ? old.scrollTop : 0;
   consoleParts.list.replaceChildren(...[
+    list.length > shown.length ? h('button', { class: 'btn quiet', type: 'button', style: 'margin-bottom:10px', onclick: () => { S.conLimit += 300; renderConsoleParts(); } },
+      'Ältere zeigen (' + nf0.format(list.length - shown.length) + ')') : null,
     shown.length ? h('ol', { class: 'console', 'aria-live': 'polite' }, shown.map(consoleLine))
-      : empty(L.logs.size ? 'Nichts passt zum Filter.' : 'Noch keine Meldungen.'),
-    list.length > shown.length ? h('button', { class: 'btn quiet', type: 'button', style: 'margin-top:10px', onclick: () => { S.conLimit += 300; renderConsoleParts(); } },
-      'Ältere zeigen (' + nf0.format(list.length - shown.length) + ')') : null].filter(Boolean));
+      : empty(L.logs.size ? 'Nichts passt zum Filter.' : 'Noch keine Meldungen.')].filter(Boolean));
+  const ol = consoleParts.list.querySelector('.console');
+  if (ol) ol.scrollTop = stick ? ol.scrollHeight : keepTop;
   consoleParts.clients.replaceChildren(...consoleClients().map(clientTile));
 }
 /** Neue Meldungen: nur Liste und Clients neu zeichnen (Suchfeld behält den Fokus) */
