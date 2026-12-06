@@ -856,12 +856,24 @@ function teamLatest() {
   for (const r of L.roster.values()) if (r.v && (!best || versionCmp(r.v, best) > 0)) best = r.v;
   return best;
 }
-/** Online: ab Mod 1.38.0 aus den Online-Meldungen (Firebase), sonst aus dem Team-Status des Teilen-Accounts */
+/**
+ * Online: aus den Online-Meldungen in Firebase (ab Mod 1.38.0) und dem Team-Status des Teilen-Accounts.
+ * Eine frische "on"-Meldung zählt; eine Abmeldung, die neuer ist als der Team-Status, auch. Sonst gilt der Team-Status.
+ */
 function isOnline(name) {
+  const now = Date.now();
   const r = L.roster.get(String(name).toLowerCase());
-  if (r && liveOk() && (r.on || r.off)) return r.on > r.off && Date.now() - r.on < LIVE_ONLINE_MS;
+  if (r && liveOk()) {
+    if (r.on > r.off && now - r.on < onlineFor(r.hb)) return true;
+    if (r.off > r.on && (!S.live || r.off > +S.live.t)) return false;
+  }
   const m = gistMember(name);
   return !!(m && m.on && liveFresh());
+}
+/** Wie lange eine "on"-Meldung gilt: bis die nächste überfällig ist (5 Minuten → 11 Minuten, 2 Stunden → 2 h 7 min) */
+function onlineFor(hb) {
+  const x = hb > 0 ? hb : 5 * 60000;
+  return x + Math.min(x, 6 * 60000) + 60000;
 }
 /** Alle bekannten Mitglieder (Team-Status + Firebase), online zuerst */
 function teamMembers() {
@@ -902,7 +914,6 @@ function onlineCount() {
 // dort alle 5 Minuten Online-Meldungen, /stats alle 15 Minuten und geteilter Loot nach 20–30 Sekunden.
 const FB_URL = /^https:\/\/[a-z0-9][a-z0-9-]{0,62}(\.[a-z0-9-]{1,40})?\.(firebaseio\.com|firebasedatabase\.app)$/;
 const LIVE_POLL_MS = 20000;
-const LIVE_ONLINE_MS = 11 * 60000;
 const LIVE_KEEP_MS = 26 * HOUR;
 const LIVE_KINDS = [
   // Art, Thema-Vorsilbe, Kürzel im Thema, AAD, so weit beim ersten Abholen zurück
@@ -990,10 +1001,14 @@ function liveTake(kind, o, t) {
   if (kind === 'roster') {
     if (typeof o.n !== 'string' || !PLAYER_NAME.test(o.n)) return false;
     const key = o.n.toLowerCase();
-    const r = L.roster.get(key) || { n: o.n, on: 0, off: 0, v: '', seen: 0 };
+    const r = L.roster.get(key) || { n: o.n, on: 0, off: 0, v: '', seen: 0, hb: 0 };
     const before = r.on + '|' + r.off + '|' + r.v;
     const at = Math.min(t, now);
-    if (o.on === true) { r.on = Math.max(r.on, at); r.seen = Math.max(r.seen, at); }
+    if (o.on === true) {
+      if (at >= r.on) r.hb = +o.hb > 0 ? Math.min(+o.hb, 6 * 3600) * 1000 : 0; // ab Mod 1.38.2: nächste Meldung in … s
+      r.on = Math.max(r.on, at);
+      r.seen = Math.max(r.seen, at);
+    }
     else if (o.on === false) r.off = Math.max(r.off, at);
     else r.seen = Math.max(r.seen, at); // ältere Mod ohne Online-Meldung
     if (typeof o.v === 'string' && /^1\.\d{1,4}\.\d{1,4}$/.test(o.v)) r.v = o.v;
