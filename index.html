@@ -192,11 +192,11 @@ input[type="search"]:focus, select:focus { box-shadow: inset 0 0 0 1px var(--man
 
 /* Kennzahlen */
 .stats { display: grid; gap: 2px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.6rem), 1fr)); }
-.stat { background: rgba(7, 6, 26, 0.55); padding: 10px 12px 11px; min-width: 0; }
+.stat { background: rgba(7, 6, 26, 0.55); padding: 10px 12px 11px; min-width: 0; container-type: inline-size; }
 .stat .k { color: var(--text-2); font-size: 0.82rem; display: flex; align-items: center; gap: 6px; }
 .stat .k .g { color: var(--c, var(--text-2)); width: 1.1em; text-align: center; }
-.stat .v { font: 600 1.45rem/1.15 var(--body); font-variant-numeric: tabular-nums; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stat .v.sm { font-size: 1.15rem; }
+.stat .v { font: 600 min(1.45rem, 14cqi)/1.15 var(--body); font-variant-numeric: tabular-nums; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .v.sm { font-size: min(1.15rem, 12cqi); }
 .stat .s { color: var(--text-3); font-size: 0.82rem; margin-top: 2px; }
 .stat .s > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -343,6 +343,39 @@ tr.detail > td { background: rgba(7, 6, 26, 0.45); padding: 12px 10px 14px; }
   .list .amt .lbl { display: none; }
   .list li { grid-template-columns: 3rem minmax(0, 1fr) auto; gap: 8px; }
 }
+
+/* Team-Status */
+.online-n { color: var(--good); font-weight: 700; }
+.sdot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--text-3); flex: none; }
+.sdot.on { background: var(--good); box-shadow: 0 0 8px rgba(91, 227, 138, 0.8); }
+.ver { font-size: 0.74rem; color: var(--text-3); padding: 0 6px; box-shadow: inset 0 0 0 1px var(--edge); margin-left: 6px; white-space: nowrap; font-weight: 400; }
+.ver.old { color: var(--gold); box-shadow: inset 0 0 0 1px rgba(255, 207, 74, 0.5); }
+.pcard .vals { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; font-size: 0.84rem; color: var(--text-3); }
+.pcard .vals b { color: var(--text); font-weight: 600; margin-left: 4px; }
+.members { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.member { background: rgba(7, 6, 26, 0.5); padding: 12px 14px 14px; box-shadow: inset 0 3px 0 var(--c); min-width: 0; }
+.member .top { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.member .name { font-weight: 700; font-size: 1.05rem; display: flex; align-items: center; flex-wrap: wrap; }
+.member .state { color: var(--text-2); font-size: 0.84rem; display: flex; align-items: center; }
+.sv { display: grid; gap: 2px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.2rem), 1fr)); }
+.sv > div { background: rgba(21, 18, 46, 0.9); padding: 6px 10px 7px; min-width: 0; }
+.sv .k { color: var(--text-2); font-size: 0.76rem; display: flex; align-items: center; gap: 6px; }
+.sv .k i { width: 7px; height: 7px; background: var(--c); flex: none; }
+.sv .v { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.member .age { color: var(--text-3); font-size: 0.78rem; margin-top: 8px; }
+.countdown { font-weight: 700; color: var(--text); }
+.countdown.now { color: var(--good); }
+.countdown.late { color: var(--gold); }
+.kilton { margin-top: 12px; padding: 8px 12px; background: rgba(255, 122, 90, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 122, 90, 0.35); font-size: 0.9rem; color: var(--text-2); }
+.kilton b { color: var(--text); }
+
+/* Wochenbericht */
+.week-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.week-title { font: 700 clamp(1.7rem, 1.6vw + 1.1rem, 2.8rem)/1 var(--pixel); margin: 0; }
+.week-title small { font: 400 0.9rem var(--body); color: var(--text-2); margin-left: 10px; letter-spacing: 0; }
+.week-head .grow { flex: 1 1 auto; }
+.btn[disabled] { opacity: 0.4; cursor: default; }
+.delta { display: block; font-size: 0.8rem; margin-top: 2px; }
 
 /* Code-Eingabe */
 .gate { min-height: 100vh; display: grid; place-items: center; padding: 24px var(--pad); }
@@ -538,7 +571,8 @@ function durationText(ms) {
   const m = Math.round(ms / 60000);
   if (m < 60) return m + ' Min';
   const hrs = Math.floor(m / 60);
-  return hrs < 24 ? hrs + ' h ' + (m % 60) + ' Min' : Math.floor(hrs / 24) + ' T ' + (hrs % 24) + ' h';
+  if (hrs < 24) return m % 60 ? hrs + ' h ' + (m % 60) + ' Min' : hrs + ' h';
+  return hrs % 24 ? Math.floor(hrs / 24) + ' T ' + (hrs % 24) + ' h' : Math.floor(hrs / 24) + ' T';
 }
 function since(range) {
   const now = Date.now();
@@ -598,6 +632,8 @@ const S = {
   flipRange: '7d', flipCur: store.get('mm-cur') || '$', flipSel: null,
   deathRange: '30d',
   lootKind: 'all', lootPlayer: '', lootQuery: '', lootLimit: 150,
+  weekOffset: 0,
+  live: null,
   cache: { months: {}, team: {} },
 };
 
@@ -675,6 +711,12 @@ async function refresh(first) {
     if (first) { prog.hidden = false; prog.textContent = 'Lade Übersicht …'; }
     const idx = await fetchFile('it-index.bin');
     S.idx = idx;
+    // Team-Status (online, /stats, Boss-Kalender) – lädt der Teilen-Account ab Mod 1.36.0 hoch
+    if (idx.live) {
+      try { S.live = await fetchFile('it-live.bin'); } catch (e) { if (e.status === 404) S.live = null; else throw e; }
+    } else {
+      S.live = null;
+    }
     const months = idx.months || {};
     const mana = idx.mana || {};
     const monthKeys = [...new Set([...Object.keys(months), ...Object.keys(mana)])].sort();
@@ -746,12 +788,60 @@ function buildData() {
   for (const x of deaths) add(x.p, x.t);
   for (const x of flips) add(x.p, x.t);
   if (S.idx.team && S.idx.team.acct) add(S.idx.team.acct, 0);
+  if (S.live && Array.isArray(S.live.m)) for (const m of S.live.m) add(String(m.n), m.me ? S.live.t : +m.seen || 0);
   const players = [...names.values()].sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
   const color = new Map(players.map((p, i) => [p.toLowerCase(), i < 8 ? 'var(--p' + (i + 1) + ')' : 'var(--text-3)']));
   return { income, mana: manaT, outages: outagesOf(manaT), loot, deaths, flips, players, color, seen };
 }
 function pColor(name) { return S.data.color.get(String(name).toLowerCase()) || 'var(--text-3)'; }
 function lastSeen(name) { return S.data.seen.get(String(name).toLowerCase()) || 0; }
+
+// ============================================================ Team-Status (it-live.bin)
+
+/** Status ist frisch genug, um "online" zu glauben (der Teilen-Account lädt höchstens alle 3 Minuten hoch) */
+function liveFresh() { return S.live && Date.now() - (+S.live.t || 0) < 35 * 60000; }
+function liveMember(name) {
+  if (!S.live || !Array.isArray(S.live.m)) return null;
+  return S.live.m.find((m) => same(String(m.n), String(name))) || null;
+}
+function isOnline(name) { const m = liveMember(name); return !!(m && m.on && liveFresh()); }
+function onlineCount() { return S.live && Array.isArray(S.live.m) && liveFresh() ? S.live.m.filter((m) => m.on).length : -1; }
+const STAT_INFO = {
+  manalevel: ['Mana-Level', 'var(--give)'], prestige: ['Prestige', 'var(--gold)'], health: ['Leben', 'var(--bad)'],
+  money: ['Geld', 'var(--gold)'], mana: ['Mana', 'var(--mana)'], cubits: ['Cubits', 'var(--cubit)'], exp: ['EXP', 'var(--good)'],
+  souls: ['Souls', 'var(--legend)'], playtime: ['Spielzeit', 'var(--text-2)'], slayerxp: ['Slayer-XP', 'var(--boss)'],
+};
+function statKey(k) { return String(k).toLowerCase().replace(/\s+/g, ''); }
+function statLabel(k) { return (STAT_INFO[statKey(k)] || [k])[0]; }
+function statColor(k) { return (STAT_INFO[statKey(k)] || [null, 'var(--text-3)'])[1]; }
+/** Wert deutsch wie in der Mod: "$1.89B" → "1,89 Mrd $", "194,856" → "194.856", "13d 3h 45m 35s" → "13 T 3 h" */
+function statValue(key, raw) {
+  const k = statKey(key);
+  const r = String(raw || '').trim();
+  if (k === 'playtime') {
+    const m = /^(?:(\d+)d)?\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?$/.exec(r);
+    if (m && (m[1] || m[2] || m[3])) {
+      const d = +m[1] || 0, hh = +m[2] || 0, mi = +m[3] || 0;
+      return d > 0 ? d + ' T ' + hh + ' h' : hh > 0 ? hh + ' h ' + mi + ' min' : mi + ' min';
+    }
+    return r;
+  }
+  const m = /^\$?([0-9][0-9,]*(?:\.[0-9]+)?)\s*([KkMmBbTt])?\s*(XP)?$/.exec(r);
+  if (!m) return r;
+  const mult = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[(m[2] || '').toLowerCase()] || 1;
+  const v = parseFloat(m[1].replace(/,/g, '')) * mult;
+  if (!isFinite(v)) return r;
+  const xp = m[3] ? ' XP' : '';
+  if (k === 'money') return compact(v) + ' $';
+  if (k === 'cubits') return cubitNum(v);
+  if (m[2] || v >= 1e7) return compact(v) + xp;
+  return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(v) + xp;
+}
+function statOf(member, key) {
+  if (!member || !member.s || !Array.isArray(member.s.f)) return null;
+  const f = member.s.f.find((x) => statKey(x[0]) === key);
+  return f ? statValue(f[0], f[1]) : null;
+}
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 function updateStatus() {
@@ -763,11 +853,13 @@ function updateStatus() {
   const cls = errShown && !S.data ? 'dot off' : age > 30 * 60000 ? 'dot stale' : 'dot';
   const title = errShown && !S.data ? 'keine Daten' : age > 30 * 60000 ? 'Stand älter als 30 Minuten' : 'aktuell';
   const stand = up ? 'Stand ' + ago(age) : '';
+  const on = onlineCount();
+  const onText = () => (on >= 0 ? h('span', { class: 'online-n' }, on + ' online') : null);
   const reload = () => h('button', { class: 'btn', type: 'button', onclick: () => refresh(false) }, S.loading ? 'Lädt …' : 'Aktualisieren');
   document.getElementById('status-top').replaceChildren(
-    h('span', { class: 'island' }, h('span', { class: cls, title }), island), stand ? h('span', null, stand) : null, reload());
+    h('span', { class: 'island' }, h('span', { class: cls, title }), island), onText(), stand ? h('span', null, stand) : null, reload());
   document.getElementById('status-side').replaceChildren(
-    h('div', { class: 'island' }, h('span', { class: cls, title }), island), stand ? h('div', null, stand) : null,
+    h('div', { class: 'island' }, h('span', { class: cls, title }), island), on >= 0 ? h('div', null, onText()) : null, stand ? h('div', null, stand) : null,
     h('div', null, reload()));
   const acct = S.idx && S.idx.team && S.idx.team.acct;
   const d = S.data;
@@ -1337,6 +1429,7 @@ function csvDownload(name, rows) {
 
 const TABS = [
   ['overview', 'Übersicht', '◆', 'var(--mana)'],
+  ['week', 'Wochenbericht', '▦', 'var(--mana-hi)'],
   ['income', 'Einnahmen', '$', 'var(--gold)'],
   ['team', 'Team', '♟︎', 'var(--p1)'],
   ['bosses', 'Bosse', '☠︎', 'var(--boss)'],
@@ -1347,6 +1440,252 @@ const TABS = [
   ['loot', 'Loot Log', '≡', 'var(--text-2)'],
 ];
 const VIEWS = {};
+
+// ============================================================ Team-Status und Boss-Kalender
+
+/** "● online" bzw. "zuletzt vor 3 h" (+ Version, wenn veraltet) */
+function presence(name, withVersion) {
+  const now = Date.now();
+  const m = liveMember(name);
+  const on = isOnline(name);
+  const seen = Math.max(lastSeen(name), m && +m.seen > 0 ? +m.seen : 0);
+  const text = on ? 'online' : seen ? 'zuletzt ' + ago(now - seen) : 'noch nicht gesehen';
+  const ver = withVersion && m && m.ver ? h('span', { class: 'ver' + (m.old ? ' old' : ''), title: m.old ? 'ältere Mod-Version als der Rest des Teams' : 'Mod-Version' }, (m.old ? '⚠ ' : '') + m.ver) : null;
+  return [h('span', { class: 'sdot' + (on ? ' on' : ''), 'aria-hidden': 'true' }), text, ver];
+}
+
+function statGrid(member) {
+  return h('div', { class: 'sv' }, member.s.f.map(([k, v]) => h('div', null,
+    h('div', { class: 'k' }, h('i', { style: '--c:' + statColor(k), 'aria-hidden': 'true' }), statLabel(k)),
+    h('div', { class: 'v', title: String(v) }, statValue(k, v)))));
+}
+
+function memberCards() {
+  const list = (S.live.m || []).slice().sort((a, b) => (b.on - a.on) || String(a.n).localeCompare(String(b.n), 'de'));
+  return h('div', { class: 'members' }, list.map((m) => {
+    const name = String(m.n);
+    return h('div', { class: 'member px', style: '--c:' + pColor(name) },
+      h('div', { class: 'top' }, head(name, 'lg'), h('div', { style: 'min-width:0' },
+        h('div', { class: 'name' }, name, m.me ? h('span', { class: 'ver', title: 'lädt die Daten für diese Seite hoch' }, 'Teilen-Account') : null, m.ver ? h('span', { class: 'ver' + (m.old ? ' old' : '') }, (m.old ? '⚠ ' : '') + m.ver) : null),
+        h('div', { class: 'state' }, presence(name, false)))),
+      m.s && Array.isArray(m.s.f) && m.s.f.length
+        ? [statGrid(m), h('div', { class: 'age' }, '/stats ' + ago(Date.now() - +m.s.t))]
+        : h('p', { class: 'empty small' }, 'Noch keine /stats – kommen, sobald ' + name + ' mit Mod 1.34.0 oder neuer online ist.'));
+  }));
+}
+
+function liveHint() {
+  return h('p', { class: 'empty' }, 'Online-Status, /stats und Boss-Kalender erscheinen, sobald der Teilen-Account Mod 1.36.0 oder neuer nutzt.');
+}
+
+/** Boss-Kalender: gerade da und angekündigt zuerst, dann nächster Spawn */
+function bossCalendar(max) {
+  const now = Date.now();
+  // gerade da, dann nächster Spawn (angekündigt oder vorhergesagt), dann nach letzter Sichtung
+  const rank = (b) => (b.live ? 0 : +b.next > now - 60000 ? 1 : 2);
+  const list = (S.live.b || []).slice().sort((a, b) => rank(a) - rank(b)
+    || (rank(a) === 1 ? +a.next - +b.next : Math.max(+b.ls || 0, +b.lk || 0) - Math.max(+a.ls || 0, +a.lk || 0))).slice(0, max || 99);
+  const ul = h('ul', { class: 'list' });
+  for (const b of list) {
+    const next = +b.next || -1;
+    const per = +b.per || -1;
+    let when, cd, cls = 'countdown';
+    if (b.live) {
+      when = 'jetzt';
+      cd = b.ls > 0 ? 'seit ' + durationText(Math.max(60000, now - b.ls)) + ' da' : 'ist da';
+      cls += ' now';
+    } else if (next > 0 && next >= now - 60000) {
+      when = clock(next);
+      cd = 'in ' + durationText(Math.max(60000, next - now));
+    } else if (next > 0) {
+      when = clock(next);
+      cd = 'überfällig';
+      cls += ' late';
+    } else {
+      when = '–';
+      cd = b.ls > 0 || b.lk > 0 ? 'zuletzt ' + ago(now - Math.max(+b.ls || 0, +b.lk || 0)) : '';
+      cls = 'small muted';
+    }
+    const how = b.live ? 'gerade gespawnt' : b.exact ? 'vom Server angekündigt' : b.reg && per > 0 ? 'alle ' + durationText(per) : per > 0 ? 'etwa alle ' + durationText(per) : 'noch zu wenig Sichtungen';
+    const more = [how, b.loc, b.pl ? 'Ø ' + b.pl + ' Spieler' : null, b.fight ? 'Kampf Ø ' + durationText(+b.fight) : null].filter(Boolean).join(' · ');
+    ul.append(h('li', null,
+      h('span', { class: 'time' }, when, next > 0 && !b.live && dayStart(next) !== dayStart(now) ? h('small', null, dateShort(next)) : null),
+      h('span', { class: 'main' }, h('b', null, h('span', { class: 'kind', style: 'color:var(--boss)', 'aria-hidden': 'true' }, '☠︎'), b.n + (b.mini ? ' (Mini)' : '')), h('span', null, more)),
+      h('span', { class: 'amt' }, h('span', { class: cls }, cd))));
+  }
+  const k = S.live.kilton;
+  const kilton = k && (k.left >= 0 || k.summon > 0) ? h('div', { class: 'kilton' },
+    h('b', null, 'Kilton Sr.: '),
+    k.summon > now - 60000 ? 'beschworen um ' + clock(k.summon) + ' (in ' + durationText(Math.max(60000, k.summon - now)) + ')'
+      : k.left >= 0 ? 'noch ' + money(k.left) + ' bis zur Beschwörung' + (k.by ? ', zuletzt gespendet von ' + k.by : '') + (k.at ? ' (' + ago(now - k.at) + ')' : '') : null) : null;
+  return [list.length ? ul : empty('Noch keine Boss-Sichtungen.'), kilton];
+}
+
+// ============================================================ Wochenbericht
+
+function weekStartOf(t) {
+  const d = new Date(dayStart(t));
+  d.setDate(d.getDate() - weekday(t));
+  return d.getTime();
+}
+function addDays(t, n) { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); }
+/** ISO-Kalenderwoche */
+function isoWeek(t) {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + 3 - weekday(t));
+  const w1 = new Date(d.getFullYear(), 0, 4);
+  return { week: 1 + Math.round(((d - w1) / DAY - 3 + ((w1.getDay() + 6) % 7)) / 7), year: d.getFullYear() };
+}
+
+function weekStats(from, to) {
+  const inc = incomeWindow(from - 1, to);
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const a = addDays(from, i), z = addDays(from, i + 1);
+    days.push({ day: a, sum: incomeWindow(a - 1, Math.min(z, to)).sum });
+  }
+  const hours = incomeByHour().filter((x) => x.t >= from && x.t < to).sort((a, b) => b.sum - a.sum);
+  const loot = S.data.loot.filter((e) => e.t >= from && e.t < to);
+  const count = (k) => loot.filter((e) => e.k === k).length;
+  const sales = loot.filter((e) => e.k === 'A' && e.a > 0);
+  const sales$ = sales.filter((e) => e.c === '$');
+  const deaths = S.data.deaths.filter((d) => d.t >= from && d.t < to);
+  const outs = outagesIn(from, to);
+  const outMs = outageMs(from, to);
+  const longest = outs.reduce((m, o) => (o.e - o.s > (m ? m.e - m.s : -1) ? o : m), null);
+  return {
+    inc, days, bestHour: hours[0] || null, loot,
+    B: count('B'), L: count('L'), D: count('D'), G: count('G'), A: count('A'), finds: loot.length,
+    money: sales$.reduce((a, e) => a + e.a, 0), cub: sales.filter((e) => e.c === 'c').reduce((a, e) => a + e.a, 0),
+    bestSale: sales$.reduce((m, e) => (e.a > (m ? m.a : 0) ? e : m), null),
+    legs: loot.filter((e) => e.k === 'L'),
+    flips: flipTotals(from, to - 1), flipMoney: flipStats('$', from, to - 1),
+    deaths, causes: countBy(deaths, (d) => d.c), dead: countBy(deaths, (d) => d.p),
+    outs, outMs, longest,
+    fights: bossFights(from).filter((f) => f.t < to),
+    collectors: countBy(loot, (e) => e.p),
+  };
+}
+
+/** Veränderung zur Vorwoche; worse = true, wenn mehr schlechter ist (z. B. Tode) */
+function delta(now, before, worse) {
+  if (!(before > 0) && !(now > 0)) return null;
+  if (!(before > 0)) return h('span', { class: 'delta muted' }, 'Vorwoche: 0');
+  const p = Math.round((now - before) / before * 100);
+  const good = worse ? p < 0 : p > 0;
+  return h('span', { class: 'delta ' + (p === 0 ? 'muted' : good ? 'pos' : 'neg') }, (p > 0 ? '▲ +' : p < 0 ? '▼ −' : '± ') + Math.abs(p) + ' % zur Vorwoche');
+}
+
+VIEWS.week = function (view) {
+  const now = Date.now();
+  const thisWeek = weekStartOf(now);
+  const start = addDays(thisWeek, -7 * S.weekOffset);
+  const end = addDays(start, 7);
+  const running = end > now;
+  const to = Math.min(end, now);
+  const prevStart = addDays(start, -7);
+  // laufende Woche fair vergleichen: Vorwoche bis zum selben Zeitpunkt
+  const prevEnd = running ? prevStart + (now - start) : start;
+  const W = weekStats(start, to);
+  const P = weekStats(prevStart, prevEnd);
+  const kw = isoWeek(start);
+  const first = Math.min(...[S.data.income[0], S.data.loot[0], S.data.flips[0], S.data.deaths[0]].filter(Boolean).map((x) => x.t));
+  const canBack = isFinite(first) && start > weekStartOf(first);
+  const range = dateShort(start) + '–' + dateShort(addDays(end, -1)) + new Date(start).getFullYear();
+
+  view.append(h('div', { class: 'week-head' },
+    h('h2', { class: 'week-title' }, 'KW ' + kw.week, h('small', null, range + (running ? ', läuft noch' : ''))),
+    h('span', { class: 'grow' }),
+    h('button', { class: 'btn', type: 'button', disabled: canBack ? null : true, onclick: () => { S.weekOffset++; render(); } }, '‹ Woche davor'),
+    h('button', { class: 'btn', type: 'button', disabled: S.weekOffset > 0 ? null : true, onclick: () => { S.weekOffset = Math.max(0, S.weekOffset - 1); render(); } }, 'Woche danach ›'),
+    h('button', { class: 'btn quiet', type: 'button', onclick: (ev) => copyWeek(ev.currentTarget, kw, range, W, P, running) }, 'Als Text kopieren')));
+
+  const ftW = W.flips;
+  view.append(slab(null, { accent: 'var(--mana)' },
+    running ? h('p', { class: 'small muted', style: 'margin:0 0 10px' }, 'Verglichen wird mit der Vorwoche bis zum selben Zeitpunkt.') : null,
+    h('div', { class: 'stats' },
+      stat('Einnahmen', money(W.inc.sum), delta(W.inc.sum, P.inc.sum), '$', 'var(--gold)'),
+      stat('Schnitt pro Stunde', W.inc.rate >= 0 ? money(W.inc.rate) : '–', W.inc.rate >= 0 ? delta(W.inc.rate, P.inc.rate) : null),
+      stat('Funde', nf0.format(W.finds), [W.B ? W.B + ' Boss' : null, W.D ? W.D + ' Drops' : null].filter(Boolean).join(', ') || null, '★', 'var(--drop)'),
+      stat('Legendär', nf0.format(W.L), W.legs.length ? W.legs[W.legs.length - 1].i : null, '♛', 'var(--legend)'),
+      stat('Verkäufe', money(W.money), [plural(W.A, 'Verkauf', 'Verkäufe'), W.cub ? ', +' + cubits(W.cub) : ''].join(''), '$', 'var(--sale)'),
+      stat('Coinflips', ftW.length ? signedEl(ftW[0].net, ftW[0].c) : '–', ftW.length ? [plural(ftW.reduce((a, x) => a + x.n, 0), 'Flip', 'Flips'), ...ftW.slice(1).map((x) => h('div', null, signedEl(x.net, x.c)))] : null, '◎', 'var(--cubit)'),
+      stat('Tode', nf0.format(W.deaths.length), delta(W.deaths.length, P.deaths.length, true), '✝︎', 'var(--death)'),
+      stat('Minion ohne Mana', W.outs.length ? W.outs.length + '×' : '0', W.outMs >= 60000 ? 'zusammen ' + durationText(W.outMs) : W.outs.length ? null : 'kein Ausfall', '●', 'var(--bad)'))));
+
+  // Einnahmen je Tag, mit der Vorwoche im Tooltip
+  const box = h('div');
+  view.append(slab('Einnahmen pro Tag', { accent: 'var(--gold)', hint: 'Montag bis Sonntag' }, box));
+  const buckets = W.days.map((d, i) => ({
+    value: d.sum, label: WEEKDAYS[i], tip: dayName(d.day), prev: P.days[i] ? P.days[i].sum : 0, partial: d.day <= now && addDays(d.day, 1) > now,
+  }));
+  later(box, (w) => columnChart(buckets, { color: 'var(--gold)', height: Math.round(Math.min(260, Math.max(170, w * 0.22))), label: 'Einnahmen pro Tag dieser Woche',
+    unitTip: (b) => [b.tip, 'Vorwoche: ' + money(b.prev), b.partial ? 'läuft noch' : null] }, w));
+
+  // Höhepunkte
+  const bestDay = W.days.filter((d) => d.sum > 0).sort((a, b) => b.sum - a.sum)[0];
+  const lucky = W.flipMoney.filter((x) => x.net > 0)[0];
+  const unlucky = W.flipMoney.filter((x) => x.net < 0).slice(-1)[0];
+  const col = W.collectors[0];
+  const fighter = countBy(W.fights, (f) => f.p)[0];
+  const leg = W.legs[W.legs.length - 1];
+  view.append(slab('Höhepunkte der Woche', null, h('div', { class: 'records' },
+    rec('$ Bester Tag', 'var(--gold)', bestDay && money(bestDay.sum), bestDay && dayName(bestDay.day)),
+    rec('$ Beste Stunde', 'var(--gold)', W.bestHour && money(W.bestHour.sum), W.bestHour && dayName(W.bestHour.t) + ', ' + clock(W.bestHour.t) + '–' + clock(W.bestHour.t + HOUR)),
+    rec('♛ Legendär', 'var(--legend)', leg && leg.i, leg && leg.p + (legBoss(leg) ? ' · ' + legBoss(leg) : '')),
+    rec('$ Bester Verkauf', 'var(--sale)', W.bestSale && money(W.bestSale.a), W.bestSale && W.bestSale.p + ' · ' + W.bestSale.i),
+    rec('★ Fleißigster Sammler', 'var(--drop)', col && col.k, col && plural(col.n, 'Fund', 'Funde')),
+    rec('☠︎ Meiste Bosskämpfe', 'var(--boss)', fighter && fighter.k, fighter && plural(fighter.n, 'Kampf', 'Kämpfe')),
+    rec('▲ Glückspilz', 'var(--good)', lucky && lucky.name, lucky && signedEl(lucky.net, '$')),
+    rec('▼ Pechvogel', 'var(--bad)', unlucky && unlucky.name, unlucky && signedEl(unlucky.net, '$')),
+    rec('✝︎ Gefährlichster Gegner', 'var(--death)', W.causes[0] && W.causes[0].k, W.causes[0] && W.causes[0].n + '× · meiste Tode: ' + W.dead[0].k),
+    rec('● Längster Mana-Ausfall', 'var(--bad)', W.longest && (W.longest.e - W.longest.s >= 60000 ? 'etwa ' + durationText(W.longest.e - W.longest.s) : 'kurz'), W.longest && dayName(W.longest.s) + ', ' + clock(W.longest.s)))));
+
+  // Spieler der Woche
+  const tb = h('tbody');
+  for (const name of S.data.players) {
+    const mine = W.loot.filter((e) => same(e.p, name));
+    const dead = W.deaths.filter((d) => same(d.p, name)).length;
+    const ft = flipTotals(start, to - 1, name);
+    const sales = mine.filter((e) => e.k === 'A' && e.c === '$').reduce((a, e) => a + e.a, 0);
+    if (!mine.length && !dead && !ft.length) continue;
+    tb.append(h('tr', null,
+      h('td', null, h('div', { class: 'who' }, h('span', { class: 'pdot', style: '--c:' + pColor(name) }), head(name, 'sm'), h('b', null, name))),
+      h('td', { class: 'r num', 'data-label': 'Funde' }, String(mine.length)),
+      h('td', { class: 'r num' + (mine.some((e) => e.k === 'L') ? ' legendary' : ''), 'data-label': 'Legendär' }, String(mine.filter((e) => e.k === 'L').length)),
+      h('td', { class: 'r num', 'data-label': 'Verkäufe' }, sales ? money(sales) : '–'),
+      h('td', { class: 'r num', 'data-label': 'Coinflips' }, ft.length ? ft.map((f) => h('div', null, signedEl(f.net, f.c))) : '–'),
+      h('td', { class: 'r num', 'data-label': 'Tode' }, String(dead))));
+  }
+  view.append(slab('Spieler der Woche', { accent: 'var(--p1)' }, tb.children.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'cards' },
+    h('thead', null, h('tr', null, h('th', null, 'Spieler'), h('th', { class: 'r' }, 'Funde'), h('th', { class: 'r' }, '♛ Legendär'), h('th', { class: 'r' }, 'Verkäufe'), h('th', { class: 'r' }, 'Coinflips'), h('th', { class: 'r' }, 'Tode'))), tb)) : empty('In dieser Woche war noch niemand aktiv.')));
+  const topSales = W.loot.filter((e) => e.k === 'A' && e.c === '$' && e.a > 0).sort((a, b) => b.a - a.a).slice(0, 5);
+  view.append(h('div', { class: 'cols' },
+    slab('Legendäre Funde', { accent: 'var(--legend)' }, W.legs.length ? lootList(W.legs.slice().reverse(), false) : empty('Kein legendärer Fund in dieser Woche.')),
+    slab('Beste Verkäufe', { accent: 'var(--sale)' }, topSales.length ? lootList(topSales, false) : empty('Kein Verkauf in dieser Woche.'))));
+};
+
+/** Wochenbericht als Text für Discord oder WhatsApp */
+function copyWeek(btn, kw, range, W, P, running) {
+  const pct = (a, b) => (b > 0 ? ' (' + (a >= b ? '+' : '−') + Math.abs(Math.round((a - b) / b * 100)) + ' %)' : '');
+  const lines = [
+    'Mana Manager – KW ' + kw.week + ' (' + range + (running ? ', läuft noch' : '') + ')' + (S.idx && S.idx.island ? ' – Insel ' + S.idx.island : ''),
+    'Einnahmen: ' + money(W.inc.sum) + pct(W.inc.sum, P.inc.sum) + (W.inc.rate >= 0 ? ', Schnitt ' + money(W.inc.rate) + ' pro Stunde' : ''),
+    'Funde: ' + W.finds + ' (' + W.B + ' Boss, ' + W.L + ' legendär, ' + W.D + ' Drops)',
+    W.A ? 'Verkäufe: ' + money(W.money) + ' aus ' + plural(W.A, 'Verkauf', 'Verkäufen') + (W.cub ? ', +' + cubits(W.cub) : '') : null,
+    W.flips.length ? 'Coinflips: ' + W.flips.map((x) => signedText(x.net, x.c)).join(', ') : null,
+    'Tode: ' + W.deaths.length + (W.causes[0] ? ' (meist ' + W.causes[0].k + ')' : ''),
+    W.outs.length ? 'Minions ohne Mana: ' + W.outs.length + '×' + (W.outMs >= 60000 ? ', zusammen ' + durationText(W.outMs) : '') : 'Minions ohne Mana: kein Ausfall',
+    W.legs.length ? 'Legendär: ' + W.legs.map((e) => e.i + ' (' + e.p + ')').join(', ') : null,
+  ].filter(Boolean);
+  const text = lines.join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Kopiert';
+    setTimeout(() => { btn.textContent = 'Als Text kopieren'; }, 3000);
+  }, () => prompt('Wochenbericht:', text));
+}
+
 
 function go(tab) {
   S.tab = tab;
@@ -1428,9 +1767,11 @@ VIEWS.overview = function (view) {
   const cards = S.data.players.map((p) => {
     const x = st.find((y) => same(y.name, p)) || { B: 0, L: 0, D: 0, A: 0, G: 0, deaths: 0, finds: 0 };
     const fl = flipTotals(from, Infinity, p);
-    const seen = lastSeen(p);
+    const lm = liveMember(p);
+    const vals = lm ? [['manalevel', 'Lvl'], ['money', null], ['cubits', 'Cubits']].map(([k, l]) => { const v = statOf(lm, k); return v ? h('span', null, l ? l + ' ' : '', h('b', null, v)) : null; }).filter(Boolean) : [];
     return h('button', { class: 'pcard px', type: 'button', style: '--c:' + pColor(p), onclick: () => { S.teamSel = p; S.teamRange = 'today'; go('team'); } },
-      h('div', { class: 'top' }, head(p, 'lg'), h('div', { style: 'min-width:0' }, h('div', { class: 'name' }, p), h('div', { class: 'seen' }, seen ? 'aktiv ' + ago(now - seen) : 'noch nichts erfasst'))),
+      h('div', { class: 'top' }, head(p, 'lg'), h('div', { style: 'min-width:0' }, h('div', { class: 'name' }, p), h('div', { class: 'seen', style: 'display:flex;align-items:center;flex-wrap:wrap' }, presence(p, true)))),
+      vals.length ? h('div', { class: 'vals' }, vals) : null,
       h('div', { class: 'facts' },
         x.finds ? null : h('span', { class: 'muted' }, 'heute noch keine Funde'),
         x.B ? h('span', { style: '--c2:' + KIND.B.color }, h('span', { class: 'g' }, KIND.B.sym), x.B + ' Boss') : null,
@@ -1441,6 +1782,10 @@ VIEWS.overview = function (view) {
         fl.map((f) => h('span', null, h('span', { class: 'g' }, '◎'), signedEl(f.net, f.c)))));
   });
   view.append(slab('Spieler', { hint: 'heute · antippen für Details' }, cards.length ? h('div', { class: 'players' }, cards) : empty('Noch keine Spieler erfasst.')));
+  if (S.live && Array.isArray(S.live.b) && (S.live.b.length || S.live.kilton)) {
+    view.append(slab('Boss-Kalender', { accent: 'var(--boss)', hint: 'nächste Spawns' }, bossCalendar(5),
+      h('button', { class: 'btn quiet', type: 'button', style: 'margin-top:10px', onclick: () => go('bosses') }, 'Alle Bosse')));
+  }
 
   // Neueste Funde, Legendäres, Coinflips, Ausfälle
   const recent = S.data.loot.slice(-8).reverse();
@@ -1564,6 +1909,8 @@ VIEWS.income = function (view) {
 // ------------------------------------------------------------ Team
 
 VIEWS.team = function (view) {
+  view.append(slab('Team-Status', { accent: 'var(--good)', hint: S.live ? 'Stand ' + ago(Date.now() - +S.live.t) + (liveFresh() ? '' : ' – der Teilen-Account meldet sich gerade nicht') : null },
+    S.live && Array.isArray(S.live.m) ? memberCards() : liveHint()));
   view.append(h('div', { class: 'bar-row' }, rangeChips('teamRange', 'var(--p1)')));
   const from = since(S.teamRange);
   const st = teamStats(from);
@@ -1579,7 +1926,7 @@ VIEWS.team = function (view) {
     const sales = x.A ? [x.money ? h('div', null, money(x.money)) : null, x.cub ? h('div', { class: 'small', style: 'color:var(--cubit)' }, '+' + cubits(x.cub)) : null, !x.money && !x.cub ? x.A + '×' : null] : '–';
     const seen = lastSeen(x.name);
     tb.append(h('tr', selectRow(sel, () => { S.teamSel = sel ? null : x.name; render(); }),
-      h('td', null, h('div', { class: 'who' }, h('span', { class: 'pdot', style: '--c:' + pColor(x.name) }), head(x.name), h('div', { style: 'min-width:0' }, h('b', null, x.name), h('div', { class: 'small muted' }, seen ? 'aktiv ' + ago(now - seen) : 'noch nichts')))),
+      h('td', null, h('div', { class: 'who' }, h('span', { class: 'pdot', style: '--c:' + pColor(x.name) }), head(x.name), h('div', { style: 'min-width:0' }, h('b', null, x.name), h('div', { class: 'small muted', style: 'display:flex;align-items:center' }, presence(x.name, false))))),
       h('td', { class: 'r num', 'data-label': 'Boss' }, String(x.B)),
       h('td', { class: 'r num' + (x.L ? ' legendary' : ''), 'data-label': 'Legendär' }, String(x.L)),
       h('td', { class: 'r num', 'data-label': 'Drops' }, String(x.D)),
@@ -1634,6 +1981,9 @@ function teamDetails(x, from) {
 // ------------------------------------------------------------ Bosse
 
 VIEWS.bosses = function (view) {
+  if (S.live && Array.isArray(S.live.b)) {
+    view.append(slab('Boss-Kalender', { accent: 'var(--boss)', hint: 'Vorhersage aus den Spawn-Abständen, Stand ' + ago(Date.now() - +S.live.t) }, bossCalendar()));
+  }
   view.append(h('div', { class: 'bar-row' }, rangeChips('bossRange', 'var(--boss)')));
   const from = since(S.bossRange);
   const fights = bossFights(from);
