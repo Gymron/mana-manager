@@ -872,7 +872,22 @@ function teamMembers() {
     for (const st of L.stats.values()) if (!names.has(st.n.toLowerCase())) names.set(st.n.toLowerCase(), st.n);
   }
   return [...names.values()].map((n) => Object.assign(liveMember(n) || { n }, { on: isOnline(n) }))
-    .sort((a, b) => (b.on - a.on) || String(a.n).localeCompare(String(b.n), 'de'));
+    .sort((a, b) => byPresence(String(a.n), String(b.n)));
+}
+/** Cubits aus dem neuesten /stats-Stand (für die Reihenfolge); -1 = unbekannt */
+function cubitsOf(name) {
+  const m = liveMember(name);
+  if (!m || !m.s || !Array.isArray(m.s.f)) return -1;
+  const f = m.s.f.find((x) => statKey(x[0]) === 'cubits');
+  const r = f ? /^\$?([0-9][0-9,]*(?:\.[0-9]+)?)\s*([KkMmBbTt])?/.exec(String(f[1]).trim()) : null;
+  if (!r) return -1;
+  const v = parseFloat(r[1].replace(/,/g, '')) * ({ k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[(r[2] || '').toLowerCase()] || 1);
+  return isFinite(v) ? v : -1;
+}
+/** Reihenfolge der Spieler überall: wer online ist zuerst, dann nach Cubits (meiste zuerst), dann nach Name */
+function byPresence(a, b) {
+  return (isOnline(b) - isOnline(a)) || (cubitsOf(b) - cubitsOf(a))
+    || String(a).localeCompare(String(b), 'de', { sensitivity: 'base' });
 }
 function onlineCount() {
   if (!liveFresh() && !liveOk()) return -1;
@@ -2018,7 +2033,7 @@ VIEWS.overview = function (view) {
       !fN ? 'noch keine' : [h('div', null, plural(fN, 'Flip', 'Flips')), ...ft.slice(1).map((x) => h('div', null, signedEl(x.net, x.c)))], '◎', 'var(--cubit)'))));
 
   // Spieler
-  const cards = S.data.players.map((p) => {
+  const cards = [...S.data.players].sort(byPresence).map((p) => {
     const x = st.find((y) => same(y.name, p)) || { B: 0, L: 0, D: 0, A: 0, G: 0, deaths: 0, finds: 0 };
     const fl = flipTotals(from, Infinity, p);
     const lm = liveMember(p);
@@ -2174,7 +2189,7 @@ VIEWS.team = function (view) {
     h('th', null, 'Spieler'), h('th', { class: 'r' }, '☠︎ Boss'), h('th', { class: 'r' }, '♛ Legendär'), h('th', { class: 'r' }, '★ Drops'),
     h('th', { class: 'r' }, '✦ Verlosungen'), h('th', { class: 'r' }, '$ Verkäufe'), h('th', { class: 'r' }, '◎ Coinflips'), h('th', { class: 'r' }, '✝︎ Tode'))));
   const tb = h('tbody');
-  for (const x of st) {
+  for (const x of [...st].sort((a, b) => byPresence(a.name, b.name))) {
     const sel = S.teamSel && same(S.teamSel, x.name);
     const ft = flipTotals(from, Infinity, x.name);
     const sales = x.A ? [x.money ? h('div', null, money(x.money)) : null, x.cub ? h('div', { class: 'small', style: 'color:var(--cubit)' }, '+' + cubits(x.cub)) : null, !x.money && !x.cub ? x.A + '×' : null] : '–';
@@ -2445,12 +2460,12 @@ VIEWS.flips = function (view) {
   table.append(h('thead', null, h('tr', null, h('th', null, 'Spieler'), h('th', { class: 'r' }, 'Flips'), h('th', { class: 'r' }, 'Siege'),
     h('th', { class: 'r' }, 'Niederlagen'), h('th', null, 'Quote'), h('th', { class: 'r' }, 'Einsatz'), h('th', { class: 'r' }, 'Bilanz'))));
   const tb = h('tbody');
-  for (const x of st) {
+  for (const x of [...st].sort((a, b) => byPresence(a.name, b.name))) {
     const sel = S.flipSel && same(S.flipSel, x.name);
     const rate = x.flips ? x.wins / x.flips : 0;
     const streak = x.streak >= 2 ? x.streak + ' Siege in Folge' : x.streak <= -2 ? (-x.streak) + ' Niederlagen in Folge' : ago(Date.now() - x.last);
     tb.append(h('tr', selectRow(sel, () => { S.flipSel = sel ? null : x.name; render(); }),
-      h('td', null, h('div', { class: 'who' }, h('span', { class: 'pdot', style: '--c:' + pColor(x.name) }), head(x.name), h('div', { style: 'min-width:0' }, h('b', null, x.name), h('div', { class: 'small muted' }, streak)))),
+      h('td', null, h('div', { class: 'who' + (presenceClass(x.name) ? ' lit ' + presenceClass(x.name) : '') }, h('span', { class: 'pdot', style: '--c:' + pColor(x.name) }), head(x.name), h('div', { style: 'min-width:0' }, h('b', null, x.name), h('div', { class: 'small muted' }, streak)))),
       h('td', { class: 'r num', 'data-label': 'Flips' }, String(x.flips)),
       h('td', { class: 'r num pos', 'data-label': 'Siege' }, String(x.wins)),
       h('td', { class: 'r num neg', 'data-label': 'Niederlagen' }, String(x.losses)),
