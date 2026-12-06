@@ -346,6 +346,10 @@ tr.detail > td { background: rgba(7, 6, 26, 0.45); padding: 12px 10px 14px; }
 
 /* Team-Status */
 .online-n { color: var(--good); font-weight: 700; }
+.live-n { color: var(--mana); font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+.live-n::before { content: ''; width: 7px; height: 7px; background: var(--mana); box-shadow: 0 0 8px var(--mana); animation: livepulse 2.4s ease-in-out infinite; }
+@keyframes livepulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .live-n::before { animation: none; } }
 .sdot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--text-3); flex: none; }
 .sdot.on { background: var(--good); box-shadow: 0 0 8px rgba(91, 227, 138, 0.8); }
 .ver { font-size: 0.74rem; color: var(--text-3); padding: 0 6px; box-shadow: inset 0 0 0 1px var(--edge); margin-left: 6px; white-space: nowrap; font-weight: 400; }
@@ -712,6 +716,8 @@ async function refresh(first) {
     if (first) { prog.hidden = false; prog.textContent = 'Lade Übersicht …'; }
     const idx = await fetchFile('it-index.bin');
     S.idx = idx;
+    // Team-Nachrichten direkt aus Firebase (Adresse steht verschlüsselt im Index, ab Mod 1.37.0)
+    try { await liveSetup(); } catch (e) { L.err = String(e); }
     // Team-Status (online, /stats, Boss-Kalender) – lädt der Teilen-Account ab Mod 1.36.0 hoch
     if (idx.live) {
       try { S.live = await fetchFile('it-live.bin'); } catch (e) { if (e.status === 404) S.live = null; else throw e; }
@@ -746,6 +752,7 @@ async function refresh(first) {
     S.loadedAt = Date.now();
     err.hidden = true;
     render();
+    if (L.fb && !L.at) livePoll();
   } catch (e) {
     err.hidden = false;
     err.textContent = e.message || String(e);
@@ -774,6 +781,7 @@ function buildData() {
     for (const x of p.d) deaths.push({ t: +x[0], p: String(x[1]), c: String(x[2] || '') || 'unbekannt' });
     for (const x of p.f) flips.push({ t: +x[0], p: String(x[1]), w: +x[2] === 1, a: +x[3], c: x[4] === 'c' || x[4] === 'm' ? x[4] : '$' });
   }
+  mergeLive(loot, deaths, flips);
   loot.sort((a, b) => a.t - b.t);
   deaths.sort((a, b) => a.t - b.t);
   flips.sort((a, b) => a.t - b.t);
@@ -790,6 +798,8 @@ function buildData() {
   for (const x of flips) add(x.p, x.t);
   if (S.idx.team && S.idx.team.acct) add(S.idx.team.acct, 0);
   if (S.live && Array.isArray(S.live.m)) for (const m of S.live.m) add(String(m.n), m.me ? S.live.t : +m.seen || 0);
+  for (const r of L.roster.values()) add(r.n, r.seen);
+  for (const st of L.stats.values()) add(st.n, 0);
   const players = [...names.values()].sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
   const color = new Map(players.map((p, i) => [p.toLowerCase(), i < 8 ? 'var(--p' + (i + 1) + ')' : 'var(--text-3)']));
   return { income, mana: manaT, outages: outagesOf(manaT), loot, deaths, flips, players, color, seen };
@@ -801,12 +811,227 @@ function lastSeen(name) { return S.data.seen.get(String(name).toLowerCase()) || 
 
 /** Status ist frisch genug, um "online" zu glauben (der Teilen-Account lädt höchstens alle 3 Minuten hoch) */
 function liveFresh() { return S.live && Date.now() - (+S.live.t || 0) < 35 * 60000; }
-function liveMember(name) {
+function gistMember(name) {
   if (!S.live || !Array.isArray(S.live.m)) return null;
   return S.live.m.find((m) => same(String(m.n), String(name))) || null;
 }
-function isOnline(name) { const m = liveMember(name); return !!(m && m.on && liveFresh()); }
-function onlineCount() { return S.live && Array.isArray(S.live.m) && liveFresh() ? S.live.m.filter((m) => m.on).length : -1; }
+/** Mitglied aus it-live.bin, ergänzt um das, was direkt aus Firebase kam (neuere /stats, Version, zuletzt gesehen) */
+function liveMember(name) {
+  const k = String(name).toLowerCase();
+  const g = gistMember(name);
+  const st = L.stats.get(k);
+  const r = L.roster.get(k);
+  if (!g && !st && !r) return null;
+  const m = g ? Object.assign({}, g) : { n: (st || r).n, seen: 0 };
+  if (st && (!m.s || !Array.isArray(m.s.f) || +m.s.t < st.t)) m.s = { t: st.t, f: st.f };
+  if (r) {
+    m.seen = Math.max(+m.seen || 0, r.seen);
+    if (r.v && (!m.ver || m.ver === 'alt' || versionCmp(r.v, m.ver) > 0)) m.ver = r.v;
+  }
+  if (m.ver) {
+    const latest = teamLatest();
+    m.old = m.ver === 'alt' || (latest && versionCmp(m.ver, latest) < 0);
+  }
+  return m;
+}
+function versionCmp(a, b) {
+  const x = String(a).split(/[^0-9]+/).filter(Boolean).map(Number);
+  const y = String(b).split(/[^0-9]+/).filter(Boolean).map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+  return 0;
+}
+function teamLatest() {
+  let best = S.live && S.live.latest ? String(S.live.latest) : '';
+  for (const r of L.roster.values()) if (r.v && (!best || versionCmp(r.v, best) > 0)) best = r.v;
+  return best;
+}
+/** Online: ab Mod 1.38.0 aus den Online-Meldungen (Firebase), sonst aus dem Team-Status des Teilen-Accounts */
+function isOnline(name) {
+  const r = L.roster.get(String(name).toLowerCase());
+  if (r && liveOk() && (r.on || r.off)) return r.on > r.off && Date.now() - r.on < LIVE_ONLINE_MS;
+  const m = gistMember(name);
+  return !!(m && m.on && liveFresh());
+}
+/** Alle bekannten Mitglieder (Team-Status + Firebase), online zuerst */
+function teamMembers() {
+  const names = new Map();
+  if (S.live && Array.isArray(S.live.m)) for (const m of S.live.m) names.set(String(m.n).toLowerCase(), String(m.n));
+  if (liveOk()) {
+    for (const r of L.roster.values()) if (!names.has(r.n.toLowerCase())) names.set(r.n.toLowerCase(), r.n);
+    for (const st of L.stats.values()) if (!names.has(st.n.toLowerCase())) names.set(st.n.toLowerCase(), st.n);
+  }
+  return [...names.values()].map((n) => Object.assign(liveMember(n) || { n }, { on: isOnline(n) }))
+    .sort((a, b) => (b.on - a.on) || String(a.n).localeCompare(String(b.n), 'de'));
+}
+function onlineCount() {
+  if (!liveFresh() && !liveOk()) return -1;
+  const list = teamMembers();
+  return list.length ? list.filter((m) => m.on).length : -1;
+}
+
+// ============================================================ Live aus Firebase
+
+// Seit Mod 1.37.0 können Team-Nachrichten über eine eigene Firebase-Datenbank laufen. Die Seite liest sie direkt –
+// verschlüsselt wie alles andere, entschlüsselt mit dem Schlüssel aus dem Code. Mit Mod 1.38.0 (schneller Takt) kommen
+// dort alle 5 Minuten Online-Meldungen, /stats alle 15 Minuten und geteilter Loot nach 20–30 Sekunden.
+const FB_URL = /^https:\/\/[a-z0-9][a-z0-9-]{0,62}(\.[a-z0-9-]{1,40})?\.(firebaseio\.com|firebasedatabase\.app)$/;
+const LIVE_POLL_MS = 20000;
+const LIVE_ONLINE_MS = 11 * 60000;
+const LIVE_KEEP_MS = 26 * HOUR;
+const LIVE_KINDS = [
+  // Art, Thema-Vorsilbe, Kürzel im Thema, AAD, so weit beim ersten Abholen zurück
+  { kind: 'roster', label: 'roster', prefix: 'it', aad: 'it-roster', back: 20 * 60000 },
+  { kind: 'stats', label: 'stats', prefix: 'it', aad: 'it-stats', back: 6 * HOUR },
+  { kind: 'events', label: 'events', prefix: 'ie', aad: 'it-event', back: 6 * HOUR },
+];
+const PLAYER_NAME = /^[A-Za-z0-9_]{3,16}$/;
+const L = {
+  fb: null, topics: {}, since: {}, ok: false, err: '', at: 0, busy: false,
+  roster: new Map(), stats: new Map(), loot: new Map(), deaths: new Map(), flips: new Map(),
+};
+function liveOk() { return !!(L.fb && L.ok && Date.now() - L.at < 3 * LIVE_POLL_MS + 30000); }
+
+async function liveTopic(label, prefix) {
+  const head = new TextEncoder().encode('infinitytracker-' + label + '|');
+  const data = new Uint8Array(head.length + S.code.key.length);
+  data.set(head, 0);
+  data.set(S.code.key, head.length);
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return prefix + Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
+}
+
+/** Firebase-Adresse aus dem Index übernehmen (oder vergessen, wenn sie dort nicht mehr steht). */
+async function liveSetup() {
+  const raw = S.idx && S.idx.relay && typeof S.idx.relay.fb === 'string' ? S.idx.relay.fb.trim().replace(/\/+$/, '').toLowerCase() : '';
+  const fb = FB_URL.test(raw) ? raw : null;
+  if (fb === L.fb) return;
+  L.fb = fb;
+  L.since = {};
+  L.ok = false;
+  L.at = 0;
+  L.topics = {};
+  if (fb) for (const k of LIVE_KINDS) L.topics[k.kind] = await liveTopic(k.label, k.prefix);
+}
+
+async function fbList(topic, start) {
+  const base = L.fb + '/it/' + topic + '.json';
+  let res = await fetch(base + '?orderBy=%22t%22&startAt=' + Math.floor(start), { cache: 'no-store' });
+  if (res.status === 400) res = await fetch(base, { cache: 'no-store' }); // ".indexOn" fehlt in den Regeln
+  if (!res.ok) throw new Error('Firebase antwortet mit ' + res.status);
+  const o = await res.json();
+  if (!o || typeof o !== 'object') return [];
+  return Object.entries(o).map(([id, v]) => ({ id, t: +(v && v.t), m: v && typeof v.m === 'string' ? v.m : '' }))
+    .filter((x) => x.m && x.t >= start).sort((a, b) => a.t - b.t);
+}
+
+async function livePoll() {
+  if (!L.fb || L.busy || document.hidden || !S.key) return;
+  L.busy = true;
+  let changed = false;
+  const now = Date.now();
+  try {
+    for (const k of LIVE_KINDS) {
+      const start = L.since[k.kind] ? L.since[k.kind] - 2 * 60000 : now - k.back;
+      const list = await fbList(L.topics[k.kind], start);
+      L.since[k.kind] = now;
+      for (const x of list) {
+        let o = null;
+        try { o = await decrypt(k.aad, x.m); } catch (e) { o = null; } // fremd oder Verbindungstest ("ping")
+        if (o && typeof o === 'object' && liveTake(k.kind, o, x.t)) changed = true;
+      }
+    }
+    const old = now - LIVE_KEEP_MS;
+    for (const map of [L.loot, L.deaths, L.flips]) for (const [key, v] of map) if (v.t < old) map.delete(key);
+    L.ok = true;
+    L.err = '';
+    L.at = Date.now();
+  } catch (e) {
+    L.ok = false;
+    L.err = e.message || String(e);
+  } finally {
+    L.busy = false;
+  }
+  if (changed && S.data) {
+    S.data = buildData();
+    render();
+  }
+  updateStatus();
+}
+
+/** Eine entschlüsselte Nachricht übernehmen; true = es gibt etwas Neues zu zeigen. t = Serverzeit (ms). */
+function liveTake(kind, o, t) {
+  const now = Date.now();
+  if (kind === 'roster') {
+    if (typeof o.n !== 'string' || !PLAYER_NAME.test(o.n)) return false;
+    const key = o.n.toLowerCase();
+    const r = L.roster.get(key) || { n: o.n, on: 0, off: 0, v: '', seen: 0 };
+    const before = r.on + '|' + r.off + '|' + r.v;
+    const at = Math.min(t, now);
+    if (o.on === true) { r.on = Math.max(r.on, at); r.seen = Math.max(r.seen, at); }
+    else if (o.on === false) r.off = Math.max(r.off, at);
+    else r.seen = Math.max(r.seen, at); // ältere Mod ohne Online-Meldung
+    if (typeof o.v === 'string' && /^1\.\d{1,4}\.\d{1,4}$/.test(o.v)) r.v = o.v;
+    L.roster.set(key, r);
+    return before !== r.on + '|' + r.off + '|' + r.v;
+  }
+  if (kind === 'stats') {
+    if (o.q || typeof o.n !== 'string' || !PLAYER_NAME.test(o.n) || !Array.isArray(o.f)) return false;
+    const key = o.n.toLowerCase();
+    const st = Math.min(+o.t || t, now + 60000);
+    const cur = L.stats.get(key);
+    if (cur && cur.t >= st) return false;
+    const f = o.f.filter((p) => Array.isArray(p) && p.length >= 2).slice(0, 24).map((p) => [String(p[0]).slice(0, 24), String(p[1]).slice(0, 40)]);
+    if (!f.length) return false;
+    L.stats.set(key, { n: o.n, t: st, f });
+    return true;
+  }
+  // events: geteilter Loot, Tode, Coinflips (wie TeamShare.onRelay in der Mod)
+  if ((o.type !== 'share' && o.type !== 'bf') || typeof o.w !== 'string' || !PLAYER_NAME.test(o.w)) return false;
+  const p = o.w;
+  const msgT = t > 0 ? t : +o.t || now;
+  const when = (x) => { const v = +x; return v > 0 && v <= now + 120000 && v > now - 400 * DAY ? Math.min(v, now) : Math.min(msgT, now); };
+  let added = false;
+  for (const x of Array.isArray(o.l) ? o.l : []) {
+    if (!x || typeof x.i !== 'string' || !x.i.trim()) continue;
+    let k = { B: 'B', D: 'D', A: 'A', G: 'G' }[x.k];
+    if (!k) continue;
+    if (k === 'B' && x.lg) k = 'L';
+    const cur = x.c === 'c' || x.c === '$' ? x.c : '';
+    const a = x.a !== undefined && +x.a >= 0 && cur ? +x.a : -1;
+    const e = { t: when(x.t), k, p, i: x.i.slice(0, 60), d: typeof x.d === 'string' ? x.d.slice(0, 80) : '', a, c: a >= 0 ? cur : '', live: true };
+    const key = lootKey(e);
+    if (!L.loot.has(key)) { L.loot.set(key, e); added = true; }
+  }
+  for (const x of Array.isArray(o.d) ? o.d : []) {
+    if (!x || typeof x.c !== 'string' || !x.c.trim()) continue;
+    const e = { t: when(x.t), p, c: x.c.slice(0, 40), live: true };
+    const key = deathKey(e);
+    if (!L.deaths.has(key)) { L.deaths.set(key, e); added = true; }
+  }
+  for (const x of Array.isArray(o.f) ? o.f : []) {
+    if (!Array.isArray(x) || x.length < 4) continue;
+    const a = +x[2];
+    const c = x[3] === 'c' || x[3] === 'm' ? x[3] : x[3] === '$' ? '$' : null;
+    if (!(a > 0) || a > 1e15 || !c) continue;
+    const e = { t: when(x[0]), p, w: +x[1] === 1, a, c, live: true };
+    const key = flipKey(e);
+    if (!L.flips.has(key)) { L.flips.set(key, e); added = true; }
+  }
+  return added;
+}
+const lootKey = (e) => e.p.toLowerCase() + '|' + e.k + '|' + Math.round(e.t / 1000);
+const deathKey = (e) => e.p.toLowerCase() + '|' + Math.round(e.t / 1000);
+const flipKey = (e) => e.p.toLowerCase() + '|' + Math.round(e.t / 1000) + '|' + (e.w ? 1 : 0) + '|' + e.a + '|' + e.c;
+
+/** Was live kam und (noch) nicht im Team-Stand des Gists steht, dazunehmen. */
+function mergeLive(loot, deaths, flips) {
+  if (!L.loot.size && !L.deaths.size && !L.flips.size) return;
+  const have = (list, keyOf) => new Set(list.map(keyOf));
+  const hl = have(loot, lootKey), hd = have(deaths, deathKey), hf = have(flips, flipKey);
+  for (const [k, e] of L.loot) if (!hl.has(k)) loot.push(e);
+  for (const [k, e] of L.deaths) if (!hd.has(k)) deaths.push(e);
+  for (const [k, e] of L.flips) if (!hf.has(k)) flips.push(e);
+}
 const STAT_INFO = {
   manalevel: ['Mana-Level', 'var(--give)'], prestige: ['Prestige', 'var(--gold)'], health: ['Leben', 'var(--bad)'],
   money: ['Geld', 'var(--gold)'], mana: ['Mana', 'var(--mana)'], cubits: ['Cubits', 'var(--cubit)'], exp: ['EXP', 'var(--good)'],
@@ -856,12 +1081,13 @@ function updateStatus() {
   const stand = up ? 'Stand ' + ago(age) : '';
   const on = onlineCount();
   const onText = () => (on >= 0 ? h('span', { class: 'online-n' }, on + ' online') : null);
+  const liveText = () => (liveOk() ? h('span', { class: 'live-n', title: 'Team-Nachrichten kommen direkt aus Firebase – alle 20 Sekunden neu' }, 'live') : null);
   const reload = () => h('button', { class: 'btn', type: 'button', onclick: () => refresh(false) }, S.loading ? 'Lädt …' : 'Aktualisieren');
-  document.getElementById('status-top').replaceChildren(
-    h('span', { class: 'island' }, h('span', { class: cls, title }), island), onText(), stand ? h('span', null, stand) : null, reload());
-  document.getElementById('status-side').replaceChildren(
-    h('div', { class: 'island' }, h('span', { class: cls, title }), island), on >= 0 ? h('div', null, onText()) : null, stand ? h('div', null, stand) : null,
-    h('div', null, reload()));
+  document.getElementById('status-top').replaceChildren(...[
+    h('span', { class: 'island' }, h('span', { class: cls, title }), island), onText(), liveText(), stand ? h('span', null, stand) : null, reload()].filter(Boolean));
+  document.getElementById('status-side').replaceChildren(...[
+    h('div', { class: 'island' }, h('span', { class: cls, title }), island), on >= 0 || liveOk() ? h('div', null, onText(), on >= 0 && liveOk() ? ' ' : null, liveText()) : null, stand ? h('div', null, stand) : null,
+    h('div', null, reload())].filter(Boolean));
   const acct = S.idx && S.idx.team && S.idx.team.acct;
   const d = S.data;
   const facts = d ? [plural(d.income.length, 'Einnahmen-Meldung', 'Einnahmen-Meldungen'), plural(d.loot.length, 'Fund', 'Funde'),
@@ -1462,7 +1688,7 @@ function statGrid(member) {
 }
 
 function memberCards() {
-  const list = (S.live.m || []).slice().sort((a, b) => (b.on - a.on) || String(a.n).localeCompare(String(b.n), 'de'));
+  const list = teamMembers();
   return h('div', { class: 'members' }, list.map((m) => {
     const name = String(m.n);
     return h('div', { class: 'member px', style: '--c:' + pColor(name) },
@@ -1477,6 +1703,11 @@ function memberCards() {
 
 function liveHint() {
   return h('p', { class: 'empty' }, 'Online-Status, /stats und Boss-Kalender erscheinen, sobald der Teilen-Account Mod 1.36.0 oder neuer nutzt.');
+}
+function hasTeamStatus() { return (S.live && Array.isArray(S.live.m)) || (liveOk() && (L.roster.size > 0 || L.stats.size > 0)); }
+function teamStatusHint() {
+  if (liveOk()) return 'live aus Firebase · alle 20 s';
+  return S.live ? 'Stand ' + ago(Date.now() - +S.live.t) + (liveFresh() ? '' : ' – der Teilen-Account meldet sich gerade nicht') : null;
 }
 
 /** Boss-Kalender: gerade da und angekündigt zuerst, dann nächster Spawn */
@@ -1910,8 +2141,8 @@ VIEWS.income = function (view) {
 // ------------------------------------------------------------ Team
 
 VIEWS.team = function (view) {
-  view.append(slab('Team-Status', { accent: 'var(--good)', hint: S.live ? 'Stand ' + ago(Date.now() - +S.live.t) + (liveFresh() ? '' : ' – der Teilen-Account meldet sich gerade nicht') : null },
-    S.live && Array.isArray(S.live.m) ? memberCards() : liveHint()));
+  view.append(slab('Team-Status', { accent: 'var(--good)', hint: teamStatusHint() },
+    hasTeamStatus() ? memberCards() : liveHint()));
   view.append(h('div', { class: 'bar-row' }, rangeChips('teamRange', 'var(--p1)')));
   const from = since(S.teamRange);
   const st = teamStats(from);
@@ -2329,6 +2560,8 @@ async function open(codeStr, remember) {
   S.codeStr = codeStr.trim();
   S.code = code;
   S.key = await crypto.subtle.importKey('raw', code.key, { name: 'AES-GCM' }, false, ['decrypt']);
+  L.fb = null;
+  for (const m of [L.roster, L.stats, L.loot, L.deaths, L.flips]) m.clear();
   if (remember) store.set('mm-code', S.codeStr);
   document.getElementById('gate').hidden = true;
   document.getElementById('app').hidden = false;
@@ -2393,6 +2626,9 @@ new ResizeObserver(() => {
 }).observe(document.getElementById('view'));
 setInterval(() => { if (S.code && !document.hidden && Date.now() - S.loadedAt > 60000) refresh(false); }, 15000);
 setInterval(updateStatus, 20000);
+// Team-Nachrichten direkt aus Firebase (nur solange die Seite sichtbar ist)
+setInterval(() => { if (S.code && L.fb) livePoll(); }, LIVE_POLL_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.code && L.fb && Date.now() - L.at > 10000) livePoll(); });
 
 (function start() {
   if (!window.crypto || !crypto.subtle) {
