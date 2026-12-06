@@ -445,6 +445,7 @@ footer.foot .grow { flex: 1 1 16rem; }
     <main id="view" tabindex="-1"></main>
     <footer class="foot">
       <span class="grow" id="foot-note"></span>
+      <button class="btn quiet" type="button" id="export">Alle Daten herunterladen</button>
       <button class="btn quiet" type="button" id="copy-link">Link mit Code kopieren</button>
       <button class="btn quiet" type="button" id="forget">Code auf diesem Gerät vergessen</button>
     </footer>
@@ -2347,6 +2348,33 @@ document.getElementById('forget').addEventListener('click', () => {
   store.del('mm-code');
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   location.reload();
+});
+// Alle entschlüsselten Daten als JSON speichern (ohne Code und Schlüssel) – zum Auswerten oder Sichern
+document.getElementById('export').addEventListener('click', () => {
+  if (!S.data) return;
+  const d = S.data;
+  const out = {
+    format: 'mana-manager-export', v: 1, exported: Date.now(),
+    island: S.idx && S.idx.island, account: S.idx && S.idx.team && S.idx.team.acct, updated: S.idx && S.idx.updated,
+    fields: {
+      income: '[Zeit, Betrag $, Minuten]', mana: 'Zeit einer Meldung „Minion ohne Mana“',
+      loot: '[Zeit, Art B/L/D/G/A, Spieler, Item, Zusatz, Betrag, Währung]', deaths: '[Zeit, Spieler, Ursache]',
+      flips: '[Zeit, Spieler, gewonnen 1/0, Betrag (Sieg: Auszahlung, Niederlage: Einsatz), Währung $/c/m]',
+    },
+    income: d.income.map((e) => [e.t, e.a, e.m]),
+    mana: d.mana,
+    loot: d.loot.map((e) => [e.t, e.k, e.p, e.i, e.d, e.a, e.c]),
+    deaths: d.deaths.map((x) => [x.t, x.p, x.c]),
+    flips: d.flips.map((f) => [f.t, f.p, f.w ? 1 : 0, f.a, f.c]),
+    live: S.live || null,
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
+  const day = new Date();
+  const a = h('a', { href: url, download: 'mana-manager-daten-' + day.getFullYear() + '-' + pad(day.getMonth() + 1) + '-' + pad(day.getDate()) + '.json' });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 });
 document.getElementById('copy-link').addEventListener('click', async (ev) => {
   const url = location.origin + location.pathname + location.search + '#' + S.codeStr;
